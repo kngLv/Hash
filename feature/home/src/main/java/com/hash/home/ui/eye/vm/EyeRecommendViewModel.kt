@@ -19,17 +19,20 @@ import kotlinx.coroutines.launch
 class EyeRecommendViewModel : ViewModel() {
 
     private val repository = EyeRepository()
-    private val items = mutableListOf<EyeRecommendItem>()
 
     private var nextPageUrl: String? = null
     private var isRequesting = false
+
+    /** 当前请求是否为加载下一页，供页面结束对应方向的刷新动画。 */
+    var isLoadingMore = false
+        private set
 
     /** 是否还存在服务端提供的下一页地址。 */
     val hasMore: Boolean
         get() = !nextPageUrl.isNullOrBlank()
 
     private val _recommendItems = MutableLiveData<List<EyeRecommendItem>>()
-    /** 当前已加载的全部卡片；列表为空时表示刷新后的首屏数据。 */
+    /** 当前已加载的全部卡片。 */
     val recommendItems: LiveData<List<EyeRecommendItem>> = _recommendItems
 
     private val _errorMessage = MutableLiveData<String>()
@@ -37,32 +40,32 @@ class EyeRecommendViewModel : ViewModel() {
 
     /** 首次进入时加载；已加载过首屏则不重复请求。 */
     fun loadInitial(): Boolean {
-        if (_recommendItems.value != null) return false
-        return request(EyeApi.HOMEPAGE_RECOMMEND_URL)
+        return _recommendItems.value == null && request(EyeApi.HOMEPAGE_RECOMMEND_URL, append = false)
     }
 
     /** 从首页地址重新请求，并以新结果替换已有卡片。 */
     fun refresh(): Boolean {
         if (isRequesting) return false
-        items.clear()
         nextPageUrl = null
-        return request(EyeApi.HOMEPAGE_RECOMMEND_URL)
+        return request(EyeApi.HOMEPAGE_RECOMMEND_URL, append = false)
     }
 
     /** 使用上一页响应中的 `nextPageUrl` 请求并追加下一页卡片。 */
-    fun loadMore(): Boolean = nextPageUrl?.let(::request) ?: false
+    fun loadMore(): Boolean = nextPageUrl?.let { request(it, append = true) } ?: false
 
-    private fun request(url: String): Boolean {
+    private fun request(url: String, append: Boolean): Boolean {
         if (isRequesting) return false
         isRequesting = true
+        isLoadingMore = append
         viewModelScope.launch {
             try {
                 val response = repository.loadRecommend(url)
                 nextPageUrl = response.nextPageUrl
-                // 空列表代表本次是首屏／刷新；已有内容时说明是在加载下一页。
-                items += response.itemList
-                // 发布不可变快照，避免后续追加分页时改动已被观察者使用的列表。
-                _recommendItems.value = items.toList()
+                _recommendItems.value = if (append) {
+                    _recommendItems.value.orEmpty() + response.itemList
+                } else {
+                    response.itemList
+                }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
