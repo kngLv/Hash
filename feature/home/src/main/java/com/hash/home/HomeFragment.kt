@@ -8,6 +8,7 @@ import com.hash.common.ui.helper.ViewPager2Helper
 import com.hash.common.ui.indicator.IndicatorNavAdapter
 import com.hash.common.ui.insets.applyTopBarInsets
 import com.hash.home.databinding.FragmentHomeBinding
+import com.hash.home.ui.eye.EyeFragment
 import com.hash.home.ui.featured.FeaturedFragment
 import com.hash.home.ui.wan.WanFragment
 import com.hash.router.RouterFragmentPath
@@ -25,7 +26,7 @@ import net.lucode.hackware.magicindicator.buildins.commonnavigator.CommonNavigat
 class HomeFragment : BaseBindingFragment<FragmentHomeBinding>() {
 
 
-    private val tabList = arrayListOf("推荐", "精选")
+    private val tabList = arrayListOf("推荐", "精选", "开眼")
 
 
     override fun layoutId(): Int = R.layout.fragment_home
@@ -51,6 +52,7 @@ class HomeFragment : BaseBindingFragment<FragmentHomeBinding>() {
                     return when (position) {
                         0 -> FeaturedFragment()
                         1 -> WanFragment()
+                        2 -> EyeFragment()
                         else -> Fragment()
                     }
                 }
