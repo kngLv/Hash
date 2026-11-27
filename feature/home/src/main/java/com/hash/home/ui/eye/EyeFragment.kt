@@ -7,6 +7,7 @@ import com.hash.common.base.fragment.BaseBindingFragment
 import com.hash.common.ext.showToast
 import com.hash.home.R
 import com.hash.home.databinding.FragmentEyeBinding
+import com.hash.home.ui.eye.adapter.EyeRecommendAdapter
 import com.hash.home.ui.eye.vm.EyeRecommendViewModel
 
 /**
@@ -17,11 +18,13 @@ import com.hash.home.ui.eye.vm.EyeRecommendViewModel
 class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
 
     private val viewModel by viewModels<EyeRecommendViewModel>()
+    private val adapter by lazy { EyeRecommendAdapter() }
 
     override fun layoutId(): Int = R.layout.fragment_eye
 
     override fun initView() {
         binding.recycler.layoutManager = LinearLayoutManager(requireContext())
+        binding.recycler.adapter = adapter
     }
 
     override fun loadData() {
@@ -30,6 +33,7 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
 
     override fun observer() {
         viewModel.recommendItems.observe(this) { items ->
+            adapter.submitList(items)
             if (viewModel.isLoadingMore) {
                 if (viewModel.hasMore) {
                     binding.refreshLayout.finishLoadMore()

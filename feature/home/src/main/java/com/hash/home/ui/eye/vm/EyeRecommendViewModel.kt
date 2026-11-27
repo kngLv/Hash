@@ -5,8 +5,9 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hash.home.data.api.EyeApi
-import com.hash.home.data.model.EyeRecommendItem
 import com.hash.home.data.repository.EyeRepository
+import com.hash.home.ui.eye.model.EyeFeedItem
+import com.hash.home.ui.eye.model.EyeFeedItemMapper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -31,9 +32,9 @@ class EyeRecommendViewModel : ViewModel() {
     val hasMore: Boolean
         get() = !nextPageUrl.isNullOrBlank()
 
-    private val _recommendItems = MutableLiveData<List<EyeRecommendItem>>()
+    private val _recommendItems = MutableLiveData<List<EyeFeedItem>>()
     /** 当前已加载的全部卡片。 */
-    val recommendItems: LiveData<List<EyeRecommendItem>> = _recommendItems
+    val recommendItems: LiveData<List<EyeFeedItem>> = _recommendItems
 
     private val _errorMessage = MutableLiveData<String>()
     val errorMessage: LiveData<String> = _errorMessage
@@ -61,10 +62,11 @@ class EyeRecommendViewModel : ViewModel() {
             try {
                 val response = repository.loadRecommend(url)
                 nextPageUrl = response.nextPageUrl
+                val pageItems = EyeFeedItemMapper.map(response.itemList)
                 _recommendItems.value = if (append) {
-                    _recommendItems.value.orEmpty() + response.itemList
+                    _recommendItems.value.orEmpty() + pageItems
                 } else {
-                    response.itemList
+                    pageItems
                 }
             } catch (cancellation: CancellationException) {
                 throw cancellation
