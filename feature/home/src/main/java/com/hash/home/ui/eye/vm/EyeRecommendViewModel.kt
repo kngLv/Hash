@@ -39,7 +39,8 @@ class EyeRecommendViewModel : BaseViewModel() {
 
     /** 首次进入时加载；已加载过首屏则不重复请求。 */
     fun loadInitial(): Boolean {
-        return _recommendItems.value == null && request(EyeApi.HOMEPAGE_RECOMMEND_URL, append = false)
+        return _recommendItems.value == null &&
+            request(EyeApi.HOMEPAGE_RECOMMEND_URL, append = false, showInitialLoading = true)
     }
 
     /** 从首页地址重新请求，并以新结果替换已有卡片。 */
@@ -52,13 +53,11 @@ class EyeRecommendViewModel : BaseViewModel() {
     /** 使用上一页响应中的 `nextPageUrl` 请求并追加下一页卡片。 */
     fun loadMore(): Boolean = nextPageUrl?.let { request(it, append = true) } ?: false
 
-    private fun request(url: String, append: Boolean): Boolean {
+    private fun request(url: String, append: Boolean, showInitialLoading: Boolean = false): Boolean {
         if (isRequesting) return false
         isRequesting = true
         isLoadingMore = append
-        // 首次加载或首次加载失败后的重试，使用页面统一 Loading；已有列表时只保留刷新控件动画。
-        val shouldShowPageLoading = !append && _recommendItems.value == null
-        if (shouldShowPageLoading) showLoading()
+        if (showInitialLoading) showLoading()
 
         repository.loadRecommend(url)
             .onBody { response ->
@@ -75,7 +74,7 @@ class EyeRecommendViewModel : BaseViewModel() {
             }
             .onEnd {
                 isRequesting = false
-                if (shouldShowPageLoading) dismissLoading()
+                if (showInitialLoading) dismissLoading()
             }
             .enqueue(viewModelScope)
         return true

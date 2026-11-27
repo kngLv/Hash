@@ -10,12 +10,9 @@ import android.widget.ImageView
 import androidx.core.widget.addTextChangedListener
 import androidx.core.view.WindowCompat
 import com.hash.common.R
-import com.hash.common.base.dialog.BaseDialog
-import com.hash.common.base.dialog.LoadingDialog
-import com.hash.common.ui.loading.LoadingConfig
-import com.hash.common.ui.loading.LoadingStateOwner
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
+import com.hash.common.base.viewmodel.BaseViewModel
+import com.hash.common.ui.loading.LoadingController
+import com.hash.common.ui.loading.observeLoading
 
 /**
  * @name BaseAppActivity
@@ -26,80 +23,32 @@ import kotlinx.coroutines.launch
  */
 abstract class BaseAppActivity : BaseActivity() {
 
-    private var dialog: BaseDialog? = null
-    private var showDialogRunnable: Runnable? = null
+    private val loadingController = lazy { LoadingController(this, lifecycle) }
 
-    /** 页面自行创建 ViewModel 后按需覆写；未覆写时不观察 Loading 状态。 */
-    protected open val loadingStateOwner: LoadingStateOwner? = null
+    /** 返回使用默认 Loading 的 ViewModel。 */
+    protected open fun loadingViewModel(): BaseViewModel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        loadingStateOwner?.let(::observeLoadingState)
-    }
-
-    private fun observeLoadingState(owner: LoadingStateOwner) {
-        lifecycleScope.launch {
-            owner.loadingState.config.collect { config ->
-                if (config == null) {
-                    dismissLoading()
-                } else {
-                    showLoading(
-                        delayMillis = config.delayMillis,
-                        cancelOnTouchOutside = config.cancelOnTouchOutside,
-                    )
-                }
-            }
+        loadingViewModel()?.let { viewModel ->
+            observeLoading(viewModel) { if (it) showLoading() else dismissLoading() }
         }
     }
-
-    private fun isShowDialog(): Boolean = dialog != null && dialog!!.isShowing
 
     /**
      * 显示当前 Activity 唯一持有的 Loading Dialog。
      *
-     * [delayMillis] 用于避免短请求造成闪烁；[cancelOnTouchOutside] 为 true 时，
-     * 用户可点击弹窗外部关闭弹窗。
+     * [cancelable] 为 true 时，用户可以关闭弹窗，当前请求继续执行。
      */
-    fun showLoading(
-        delayMillis: Long = LoadingConfig.DEFAULT_DELAY_MILLIS,
-        cancelOnTouchOutside: Boolean = true,
-    ) {
-        if (isFinishing || isDestroyed) {
-            return
-        }
-        if (isShowDialog()) {
-            dialog?.setCancelable(cancelOnTouchOutside)
-            dialog?.setCanceledOnTouchOutside(cancelOnTouchOutside)
-            return
-        }
-        if (showDialogRunnable != null) return
-        showDialogRunnable = Runnable {
-            showDialogRunnable = null
-            if (isFinishing || isDestroyed) {
-                return@Runnable
-            }
-            if (dialog == null) {
-                dialog = LoadingDialog.Builder(this)
-                    .create()
-            }
-            dialog?.setCancelable(cancelOnTouchOutside)
-            dialog?.setCanceledOnTouchOutside(cancelOnTouchOutside)
-            if (!dialog!!.isShowing) {
-                dialog!!.show()
-            }
-        }
-        showDialogRunnable?.let { postDelayed(it, delayMillis.coerceAtLeast(0L)) }
+    fun showLoading(cancelable: Boolean = false) {
+        if (!isFinishing && !isDestroyed) loadingController.value.show(cancelable)
     }
 
     /**
      * 隐藏加载对话框
      */
     fun dismissLoading() {
-        showDialogRunnable?.let(::removeCallbacks)
-        showDialogRunnable = null
-        if (isShowDialog()) {
-            dialog?.dismiss()
-        }
+        if (loadingController.isInitialized()) loadingController.value.dismiss()
     }
 
     override fun initLayout() {
@@ -142,8 +91,6 @@ abstract class BaseAppActivity : BaseActivity() {
         getContentView()?.run {
             traverse(this)
         }
-        dismissLoading()
-        dialog = null
     }
 
     private fun traverse(root: ViewGroup) {

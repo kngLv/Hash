@@ -5,7 +5,6 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.hash.common.base.fragment.BaseBindingFragment
 import com.hash.common.ext.showToast
-import com.hash.common.ui.loading.LoadingStateOwner
 import com.hash.home.R
 import com.hash.home.databinding.FragmentEyeBinding
 import com.hash.home.ui.eye.adapter.EyeRecommendAdapter
@@ -14,16 +13,15 @@ import com.hash.home.ui.eye.vm.EyeRecommendViewModel
 
 /**
  * 首页“开眼”Tab。
- *
- * 当前阶段只完成数据请求与分页状态管理，卡片列表 UI 会在后续根据 [EyeRecommendViewModel.recommendItems] 接入。
  */
 class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
 
     private val viewModel by viewModels<EyeRecommendViewModel>()
     private val adapter by lazy { EyeRecommendAdapter() }
 
-    override val loadingStateOwner: LoadingStateOwner
-        get() = viewModel
+    override fun loadingViewModel() = viewModel
+
+    override val loadingCancelable = true
 
     override fun layoutId(): Int = R.layout.fragment_eye
 
@@ -38,7 +36,7 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
     }
 
     override fun observer() {
-        viewModel.recommendItems.observe(this) { items ->
+        viewModel.recommendItems.observe(viewLifecycleOwner) { items ->
             if (items.isEmpty()) {
                 adapter.setStateViewLayout(requireContext(), com.hash.common.R.layout.layout_empty)
             }
@@ -53,7 +51,7 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
                 binding.refreshLayout.finishRefresh()
             }
         }
-        viewModel.errorMessage.observe(this) { message ->
+        viewModel.errorMessage.observe(viewLifecycleOwner) { message ->
             if (viewModel.isLoadingMore) {
                 binding.refreshLayout.finishLoadMore(false)
             } else {

@@ -5,7 +5,6 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.alibaba.android.arouter.launcher.ARouter
 import com.hash.common.base.fragment.BaseBindingFragment
-import com.hash.common.ui.loading.LoadingStateOwner
 import com.hash.common.ext.showToast
 import com.hash.home.R
 import com.hash.home.databinding.FragmentFeaturedTabBinding
@@ -23,9 +22,6 @@ import com.hash.router.RouterActivityPath
 class FeaturedTabFragment : BaseBindingFragment<FragmentFeaturedTabBinding>() {
 
     val viewModel by viewModels<FeaturedTabViewModel>()
-
-    override val loadingStateOwner: LoadingStateOwner
-        get() = viewModel
 
     val adapter by lazy {
         FeaturedTabAdapter().apply {

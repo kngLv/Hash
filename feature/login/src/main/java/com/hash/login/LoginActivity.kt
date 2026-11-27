@@ -7,7 +7,6 @@ import com.hash.common.ext.SpanPart
 import com.hash.common.ext.setSpannableParts
 import com.alibaba.android.arouter.facade.annotation.Route
 import com.hash.common.base.activity.BaseBindingActivity
-import com.hash.common.ui.loading.LoadingStateOwner
 import com.hash.common.ui.insets.applyTopBarInsets
 import com.hash.common.impl.TextWatcherImpl
 import com.hash.common.ext.selectToggle
@@ -19,16 +18,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
 import com.hash.common.shared.session.LoginState
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 @Route(path = RouterActivityPath.Login.LOGIN)
 class LoginActivity : BaseBindingActivity<ActivityLoginBinding>() {
 
     val viewMode by viewModels<LoginViewmodel>()
-
-    override val loadingStateOwner: LoadingStateOwner
-        get() = viewMode
 
     override fun layoutId(): Int = R.layout.activity_login
 
@@ -39,12 +34,16 @@ class LoginActivity : BaseBindingActivity<ActivityLoginBinding>() {
     }
 
     override fun observer() {
+        var isInitialState = true
         // Collect StateFlow and SharedFlow from ViewModel while Activity is STARTED
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // collect login state (StateFlow)
                 launch {
-                    viewMode.loginState.drop(1).collect { state ->
+                    viewMode.loginState.collect { state ->
+                        val wasAlreadyLoggedIn = isInitialState && state == LoginState.LOGGED
+                        isInitialState = false
+                        if (wasAlreadyLoggedIn) return@collect
                         when (state) {
                             LoginState.LOGGING -> showLoading()
                             LoginState.LOGGED -> {

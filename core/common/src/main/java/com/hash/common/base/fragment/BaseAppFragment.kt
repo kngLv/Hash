@@ -2,55 +2,51 @@ package com.hash.common.base.fragment
 
 import android.os.Bundle
 import android.view.View
-import androidx.lifecycle.lifecycleScope
-import com.hash.common.base.activity.BaseAppActivity
-import com.hash.common.ui.loading.LoadingConfig
-import com.hash.common.ui.loading.LoadingStateOwner
-import kotlinx.coroutines.launch
+import com.hash.common.base.viewmodel.BaseViewModel
+import com.hash.common.ui.loading.LoadingController
+import com.hash.common.ui.loading.observeLoading
 
 /**
- * @name BaseAppFragment
- * @package com.hash.common.base.fragment
- * @author 345 QQ:1831712732
- * @time 2024/12/14 00:21
- * @description
+ * 应用内 Fragment 基类。
+ *
+ * 页面可按需调用 [showLoading] 和 [dismissLoading]。
  */
 abstract class BaseAppFragment : BaseFragment() {
 
-    protected open val loadingStateOwner: LoadingStateOwner? = null
+    private var loadingController: LoadingController? = null
 
-    /** Dialog 由宿主 Activity 统一持有和渲染。*/
-    protected fun showLoading(
-        delayMillis: Long = LoadingConfig.DEFAULT_DELAY_MILLIS,
-        cancelOnTouchOutside: Boolean = true,
-    ) {
-        (activity as? BaseAppActivity)?.showLoading(delayMillis, cancelOnTouchOutside)
-    }
+    /** 返回使用默认 Loading 的 ViewModel。 */
+    protected open fun loadingViewModel(): BaseViewModel? = null
 
-    /** Dialog 由宿主 Activity 统一关闭。*/
-    protected fun dismissLoading() {
-        (activity as? BaseAppActivity)?.dismissLoading()
-    }
+    /** 是否允许用户关闭 ViewModel 触发的 Loading 弹窗。 */
+    protected open val loadingCancelable: Boolean = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        (activity as? BaseAppActivity)?.let(::observeLoadingState)
-    }
-
-    private fun observeLoadingState(hostActivity: BaseAppActivity) {
-        val owner = loadingStateOwner ?: return
-        viewLifecycleOwner.lifecycleScope.launch {
-            owner.loadingState.config.collect { config ->
-                if (config == null) {
-                    hostActivity.dismissLoading()
-                } else {
-                    hostActivity.showLoading(
-                        delayMillis = config.delayMillis,
-                        cancelOnTouchOutside = config.cancelOnTouchOutside,
-                    )
-                }
+        loadingViewModel()?.let { viewModel ->
+            viewLifecycleOwner.observeLoading(viewModel) { loading ->
+                if (loading) showLoading(cancelable = loadingCancelable) else dismissLoading()
             }
         }
     }
 
+    /** 显示当前 Fragment 的 Loading，取消只关闭弹窗。 */
+    protected fun showLoading(cancelable: Boolean = false) {
+        val owner = viewLifecycleOwnerLiveData.value ?: return
+        val host = activity ?: return
+        val controller = loadingController ?: LoadingController(host, owner.lifecycle)
+            .also { loadingController = it }
+        controller.show(cancelable)
+    }
+
+    /** 隐藏当前 Fragment 的默认 Loading。 */
+    protected fun dismissLoading() {
+        loadingController?.dismiss()
+    }
+
+    override fun onDestroyView() {
+        dismissLoading()
+        loadingController = null
+        super.onDestroyView()
+    }
 }

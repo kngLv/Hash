@@ -129,7 +129,7 @@ class MineFragment : BaseBindingFragment<FragmentMineBinding>() {
             }
         }
         binding.btnScan.setOnClickListener {
-            showLoading()
+            "扫码功能暂未开放".showToast()
         }
     }
 

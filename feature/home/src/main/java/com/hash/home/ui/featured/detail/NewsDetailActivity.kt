@@ -24,7 +24,6 @@ import com.hash.common.ext.showToast
 import com.hash.common.ext.toAny
 import com.hash.common.ext.mmkvGetBoolean
 import com.hash.common.ext.mmkvPut
-import com.hash.common.ui.loading.LoadingStateOwner
 import com.hash.common.ui.insets.applyScrollContentInsets
 import com.hash.common.ui.insets.applyTopBarInsets
 import com.hash.common.utils.image.ImageLoader
@@ -93,9 +92,6 @@ open class NewsDetailActivity : BaseBindingActivity<ActivityNewsDetailBinding>()
     private val detailExitBackCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() = requestExitDetail()
     }
-
-    override val loadingStateOwner: LoadingStateOwner
-        get() = viewModel
 
     override fun layoutId(): Int = R.layout.activity_news_detail
 
@@ -167,6 +163,8 @@ open class NewsDetailActivity : BaseBindingActivity<ActivityNewsDetailBinding>()
             loadData()
         }
     }
+
+    override fun loadingViewModel() = viewModel
 
     override fun observer() {
         viewModel.detail.observe(this, ::renderDetail)
