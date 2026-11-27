@@ -1,6 +1,6 @@
 package com.hash.home.ui.eye
 
-import android.view.View
+import android.widget.TextView
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.hash.common.base.fragment.BaseBindingFragment
@@ -8,6 +8,7 @@ import com.hash.common.ext.showToast
 import com.hash.home.R
 import com.hash.home.databinding.FragmentEyeBinding
 import com.hash.home.ui.eye.adapter.EyeRecommendAdapter
+import com.hash.home.ui.eye.model.EyeFeedItem
 import com.hash.home.ui.eye.vm.EyeRecommendViewModel
 
 /**
@@ -23,6 +24,9 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
     override fun layoutId(): Int = R.layout.fragment_eye
 
     override fun initView() {
+        adapter.isStateViewEnable = true
+        // 首次请求尚未返回时不能判定为空，先展示加载状态。
+        adapter.setStateViewLayout(requireContext(), com.hash.common.R.layout.layout_loading)
         binding.recycler.layoutManager = LinearLayoutManager(requireContext())
         binding.recycler.adapter = adapter
     }
@@ -33,6 +37,9 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
 
     override fun observer() {
         viewModel.recommendItems.observe(this) { items ->
+            if (items.isEmpty()) {
+                adapter.setStateViewLayout(requireContext(), com.hash.common.R.layout.layout_empty)
+            }
             adapter.submitList(items)
             if (viewModel.isLoadingMore) {
                 if (viewModel.hasMore) {
@@ -43,8 +50,6 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
             } else {
                 binding.refreshLayout.finishRefresh()
             }
-            binding.errorState.root.visibility = View.GONE
-            binding.emptyState.root.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         }
         viewModel.errorMessage.observe(this) { message ->
             if (viewModel.isLoadingMore) {
@@ -53,15 +58,20 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
                 binding.refreshLayout.finishRefresh(false)
             }
             if (viewModel.recommendItems.value.isNullOrEmpty()) {
-                binding.emptyState.root.visibility = View.GONE
-                binding.errorState.root.visibility = View.VISIBLE
-                binding.errorState.stateMessage.text = message
+                adapter.setStateViewLayout(requireContext(), com.hash.common.R.layout.layout_error)
+                adapter.stateView?.findViewById<TextView>(com.hash.common.R.id.stateMessage)?.text = message
             }
             message.showToast()
         }
     }
 
     override fun listener() {
+        adapter.setOnItemLongClickListener { adapter, _, position ->
+            adapter.getItemOrNull(position)?.let { item ->
+                "开眼卡片：${item.typeLabel()}".showToast()
+            }
+            true
+        }
         binding.refreshLayout.setOnRefreshListener {
             binding.refreshLayout.resetNoMoreData()
             if (!viewModel.refresh()) binding.refreshLayout.finishRefresh()
@@ -69,5 +79,14 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
         binding.refreshLayout.setOnLoadMoreListener {
             if (!viewModel.loadMore()) binding.refreshLayout.finishLoadMore()
         }
+    }
+
+    /** 仅用于当前开眼列表的调试，方便区分服务端下发的异构卡片。 */
+    private fun EyeFeedItem.typeLabel(): String = when (this) {
+        is EyeFeedItem.EditorCollection -> "squareCardCollection（编辑精选）"
+        is EyeFeedItem.SectionHeader -> "textCard/header5（分区标题）"
+        is EyeFeedItem.FollowVideo -> "followCard（关注视频）"
+        is EyeFeedItem.VideoSmall -> "videoSmallCard（小视频）"
+        is EyeFeedItem.SectionFooter -> "textCard/footer2（分区底部）"
     }
 }

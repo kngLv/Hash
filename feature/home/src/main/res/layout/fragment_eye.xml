@@ -3,32 +3,16 @@
 
     <data />
 
-    <FrameLayout
+    <com.scwang.smart.refresh.layout.SmartRefreshLayout
+        android:id="@+id/refreshLayout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="@color/background">
 
-        <com.scwang.smart.refresh.layout.SmartRefreshLayout
-            android:id="@+id/refreshLayout"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recycler"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@color/background">
+            android:layout_height="match_parent" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recycler"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-        </com.scwang.smart.refresh.layout.SmartRefreshLayout>
-
-        <include
-            android:id="@+id/emptyState"
-            layout="@layout/layout_empty"
-            android:visibility="gone" />
-
-        <include
-            android:id="@+id/errorState"
-            layout="@layout/layout_error"
-            android:visibility="gone" />
-
-    </FrameLayout>
+    </com.scwang.smart.refresh.layout.SmartRefreshLayout>
 </layout>
