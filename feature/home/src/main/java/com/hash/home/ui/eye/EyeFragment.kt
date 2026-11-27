@@ -21,8 +21,6 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
 
     override fun loadingViewModel() = viewModel
 
-    override val loadingCancelable = true
-
     override fun layoutId(): Int = R.layout.fragment_eye
 
     override fun initView() {

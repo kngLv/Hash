@@ -45,7 +45,7 @@ class LoginActivity : BaseBindingActivity<ActivityLoginBinding>() {
                         isInitialState = false
                         if (wasAlreadyLoggedIn) return@collect
                         when (state) {
-                            LoginState.LOGGING -> showLoading()
+                            LoginState.LOGGING -> showLoading(cancelable = true)
                             LoginState.LOGGED -> {
                                 dismissLoading()
                                 showToast(R.string.login_success)

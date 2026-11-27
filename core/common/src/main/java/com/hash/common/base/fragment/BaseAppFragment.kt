@@ -18,20 +18,17 @@ abstract class BaseAppFragment : BaseFragment() {
     /** 返回使用默认 Loading 的 ViewModel。 */
     protected open fun loadingViewModel(): BaseViewModel? = null
 
-    /** 是否允许用户关闭 ViewModel 触发的 Loading 弹窗。 */
-    protected open val loadingCancelable: Boolean = false
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         loadingViewModel()?.let { viewModel ->
-            viewLifecycleOwner.observeLoading(viewModel) { loading ->
-                if (loading) showLoading(cancelable = loadingCancelable) else dismissLoading()
+            viewLifecycleOwner.observeLoading(viewModel) { cancelable ->
+                if (cancelable == null) dismissLoading() else showLoading(cancelable)
             }
         }
     }
 
     /** 显示当前 Fragment 的 Loading，取消只关闭弹窗。 */
-    protected fun showLoading(cancelable: Boolean = false) {
+    protected fun showLoading(cancelable: Boolean) {
         val owner = viewLifecycleOwnerLiveData.value ?: return
         val host = activity ?: return
         val controller = loadingController ?: LoadingController(host, owner.lifecycle)

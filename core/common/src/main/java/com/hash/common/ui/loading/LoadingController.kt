@@ -44,7 +44,10 @@ internal class LoadingController(
 
     override fun onResume(owner: LifecycleOwner) = schedule()
 
-    override fun onPause(owner: LifecycleOwner) = hide()
+    override fun onPause(owner: LifecycleOwner) {
+        // 已显示的弹窗随宿主窗口一起退到后台，恢复时继续使用。
+        handler.removeCallbacks(showDialog)
+    }
 
     override fun onDestroy(owner: LifecycleOwner) {
         dismiss()
@@ -52,7 +55,7 @@ internal class LoadingController(
     }
 
     private fun schedule() {
-        if (requested && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+        if (requested && dialog == null && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             handler.removeCallbacks(showDialog)
             handler.postDelayed(showDialog, 300L)
         }

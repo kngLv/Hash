@@ -31,7 +31,9 @@ abstract class BaseAppActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         loadingViewModel()?.let { viewModel ->
-            observeLoading(viewModel) { if (it) showLoading() else dismissLoading() }
+            observeLoading(viewModel) { cancelable ->
+                if (cancelable == null) dismissLoading() else showLoading(cancelable)
+            }
         }
     }
 
@@ -40,7 +42,7 @@ abstract class BaseAppActivity : BaseActivity() {
      *
      * [cancelable] 为 true 时，用户可以关闭弹窗，当前请求继续执行。
      */
-    fun showLoading(cancelable: Boolean = false) {
+    fun showLoading(cancelable: Boolean) {
         if (!isFinishing && !isDestroyed) loadingController.value.show(cancelable)
     }
 
