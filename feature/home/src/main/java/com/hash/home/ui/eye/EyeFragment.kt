@@ -5,6 +5,7 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.hash.common.base.fragment.BaseBindingFragment
 import com.hash.common.ext.showToast
+import com.hash.common.ui.loading.LoadingStateOwner
 import com.hash.home.R
 import com.hash.home.databinding.FragmentEyeBinding
 import com.hash.home.ui.eye.adapter.EyeRecommendAdapter
@@ -21,12 +22,13 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
     private val viewModel by viewModels<EyeRecommendViewModel>()
     private val adapter by lazy { EyeRecommendAdapter() }
 
+    override val loadingStateOwner: LoadingStateOwner
+        get() = viewModel
+
     override fun layoutId(): Int = R.layout.fragment_eye
 
     override fun initView() {
         adapter.isStateViewEnable = true
-        // 首次请求尚未返回时不能判定为空，先展示加载状态。
-        adapter.setStateViewLayout(requireContext(), com.hash.common.R.layout.layout_loading)
         binding.recycler.layoutManager = LinearLayoutManager(requireContext())
         binding.recycler.adapter = adapter
     }
@@ -61,7 +63,7 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
                 adapter.setStateViewLayout(requireContext(), com.hash.common.R.layout.layout_error)
                 adapter.stateView?.findViewById<TextView>(com.hash.common.R.id.stateMessage)?.text = message
             }
-            message.showToast()
+            // 网络异常已由 LvHttp 全局处理提示；页面这里只负责展示错误状态，避免重复 Toast。
         }
     }
 

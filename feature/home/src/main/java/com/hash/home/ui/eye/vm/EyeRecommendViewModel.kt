@@ -2,14 +2,12 @@ package com.hash.home.ui.eye.vm
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hash.common.base.viewmodel.BaseViewModel
 import com.hash.home.data.api.EyeApi
 import com.hash.home.data.repository.EyeRepository
 import com.hash.home.ui.eye.model.EyeFeedItem
 import com.hash.home.ui.eye.model.EyeFeedItemMapper
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 /**
  * 管理开眼推荐的首屏、刷新与分页。
@@ -17,7 +15,7 @@ import kotlinx.coroutines.launch
  * 分页不维护本地页码，而是保存服务端返回的 `nextPageUrl`；这样 `adIndex` 等由服务端维护的
  * 分页参数不会丢失。
  */
-class EyeRecommendViewModel : ViewModel() {
+class EyeRecommendViewModel : BaseViewModel() {
 
     private val repository = EyeRepository()
 
@@ -58,9 +56,12 @@ class EyeRecommendViewModel : ViewModel() {
         if (isRequesting) return false
         isRequesting = true
         isLoadingMore = append
-        viewModelScope.launch {
-            try {
-                val response = repository.loadRecommend(url)
+        // 首次加载或首次加载失败后的重试，使用页面统一 Loading；已有列表时只保留刷新控件动画。
+        val shouldShowPageLoading = !append && _recommendItems.value == null
+        if (shouldShowPageLoading) showLoading()
+
+        repository.loadRecommend(url)
+            .onBody { response ->
                 nextPageUrl = response.nextPageUrl
                 val pageItems = EyeFeedItemMapper.map(response.itemList)
                 _recommendItems.value = if (append) {
@@ -68,14 +69,15 @@ class EyeRecommendViewModel : ViewModel() {
                 } else {
                     pageItems
                 }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (error: Exception) {
-                _errorMessage.value = error.message ?: "开眼推荐加载失败，请稍后重试"
-            } finally {
-                isRequesting = false
             }
-        }
+            .onError { error ->
+                _errorMessage.value = error.message ?: "开眼推荐加载失败，请稍后重试"
+            }
+            .onEnd {
+                isRequesting = false
+                if (shouldShowPageLoading) dismissLoading()
+            }
+            .enqueue(viewModelScope)
         return true
     }
 }

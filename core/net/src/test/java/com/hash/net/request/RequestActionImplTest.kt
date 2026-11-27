@@ -185,19 +185,16 @@ class RequestActionExtensionsTest {
     }
 
     @Test
-    fun `plain response should dispatch its value to body and raw callbacks`() = runBlocking {
+    fun `plain response should dispatch its value to body callback`() = runBlocking {
         val expected = "payment-token"
         val body = CompletableDeferred<String>()
-        val raw = CompletableDeferred<String>()
 
         requestRaw { expected }
             .onBody { body.complete(it) }
-            .onBodyRaw { raw.complete(it) }
             .onError { body.completeExceptionally(it) }
             .enqueue(this)
 
         assertEquals(expected, body.await())
-        assertEquals(expected, raw.await())
     }
 
     @Test

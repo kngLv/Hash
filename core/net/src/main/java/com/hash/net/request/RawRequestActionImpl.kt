@@ -19,10 +19,6 @@ class RawRequestActionImpl<T>(
 
     fun onBody(block: (T) -> Unit): RawRequestActionImpl<T> = apply { callbacks.body = block }
 
-    fun onBodyRaw(block: (T) -> Unit): RawRequestActionImpl<T> = apply {
-        callbacks.rawBody = block
-    }
-
     fun onNullData(block: () -> Unit): RawRequestActionImpl<T> = apply { callbacks.nullData = block }
 
     fun onError(block: (Exception) -> Unit): RawRequestActionImpl<T> = apply { callbacks.error = block }
