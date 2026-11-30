@@ -12,8 +12,8 @@ import net.lucode.hackware.magicindicator.MagicIndicator
  */
 
 object ViewPager2Helper {
-    fun bind(indicator: MagicIndicator, viewPager2: ViewPager2) {
-        viewPager2.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+    fun bind(indicator: MagicIndicator, viewPager2: ViewPager2): ViewPager2.OnPageChangeCallback =
+        object : ViewPager2.OnPageChangeCallback() {
             override fun onPageScrolled(
                 position: Int, positionOffset: Float, positionOffsetPixels: Int
             ) = indicator.onPageScrolled(position, positionOffset, positionOffsetPixels)
@@ -22,6 +22,5 @@ object ViewPager2Helper {
 
             override fun onPageScrollStateChanged(state: Int) =
                 indicator.onPageScrollStateChanged(state)
-        })
-    }
+        }.also(viewPager2::registerOnPageChangeCallback)
 }

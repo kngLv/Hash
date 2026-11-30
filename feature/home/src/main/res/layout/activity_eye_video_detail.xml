@@ -83,23 +83,14 @@
                         android:layout_marginHorizontal="4dp"
                         android:contentDescription="@null"
                         android:rotation="180"
-                        android:src="@drawable/ic_toolbar_back"
-                        android:tint="@color/textSecondary" />
+                        android:src="@drawable/ic_toolbar_back" />
                 </LinearLayout>
 
-                <com.google.android.material.tabs.TabLayout
-                    android:id="@+id/detail_tabs"
+                <net.lucode.hackware.magicindicator.MagicIndicator
+                    android:id="@+id/detail_indicator"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:background="@color/surface"
-                    app:tabContentStart="8dp"
-                    app:tabGravity="start"
-                    app:tabIndicator="@drawable/bg_eye_detail_tab_indicator"
-                    app:tabIndicatorFullWidth="false"
-                    app:tabMinWidth="76dp"
-                    app:tabMode="scrollable"
-                    app:tabSelectedTextColor="@color/primary"
-                    app:tabTextColor="@color/textSecondary" />
+                    android:layout_height="@dimen/dp_50"
+                    android:background="@color/surface" />
 
                 <View
                     android:layout_width="match_parent"
@@ -107,28 +98,11 @@
                     android:background="@color/divider" />
             </com.google.android.material.appbar.AppBarLayout>
 
-            <FrameLayout
+            <androidx.viewpager2.widget.ViewPager2
+                android:id="@+id/detail_pager"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/detail_list"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@color/surface"
-                    android:clipToPadding="false"
-                    android:paddingBottom="16dp" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/reply_list"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@color/surface"
-                    android:clipToPadding="false"
-                    android:paddingBottom="16dp"
-                    android:visibility="gone" />
-            </FrameLayout>
+                app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
             <FrameLayout
                 android:id="@+id/collapsed_playback"
@@ -147,8 +121,7 @@
                     android:contentDescription="@string/common_back"
                     android:padding="12dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_toolbar_back"
-                    android:tint="@color/textTitle" />
+                    android:src="@drawable/ic_toolbar_back" />
 
                 <TextView
                     android:id="@+id/resume_playback"

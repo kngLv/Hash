@@ -89,7 +89,7 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
     }
 
     private fun openVideo(video: EyeVideo) {
-        startActivity(EyeVideoDetailActivity.createIntent(requireContext(), video))
+        EyeVideoDetailActivity.open(requireActivity(), video)
     }
 
     /** 仅用于当前开眼列表的调试，方便区分服务端下发的异构卡片。 */

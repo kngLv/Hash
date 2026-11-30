@@ -2,14 +2,15 @@ package com.hash.home.ui.eye.detail
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hash.common.base.viewmodel.BaseViewModel
 import com.hash.home.data.model.EyeReply
 import com.hash.home.data.repository.EyeRepository
 import com.hash.home.ui.eye.model.EyeFeedItem
 import com.hash.home.ui.eye.model.EyeFeedItemMapper
+import com.hash.home.ui.eye.model.EyeVideo
 
-internal class EyeVideoDetailViewModel : ViewModel() {
+internal class EyeVideoDetailViewModel : BaseViewModel() {
     private val repository = EyeRepository()
 
     private val mutableDetail = MutableLiveData<EyeVideoDetail>()
@@ -56,7 +57,9 @@ internal class EyeVideoDetailViewModel : ViewModel() {
                     .filterIsInstance<EyeFeedItem.VideoSmall>()
                     .filterNot { it.video.id == videoId }
                     .distinctBy { it.video.id }
-                mutableRelated.value = RelatedState.Content(items)
+                val promoted = items.firstOrNull { it.video.isAd }
+                    ?: items.firstOrNull().takeIf { items.size > 1 }
+                mutableRelated.value = RelatedState.Content(items.filterNot { it == promoted }, promoted?.video)
             }
             .onNullData { mutableRelated.value = RelatedState.Content(emptyList()) }
             .onError { mutableRelated.value = RelatedState.Error }
@@ -104,6 +107,9 @@ internal class EyeVideoDetailViewModel : ViewModel() {
     sealed interface RelatedState {
         data object Loading : RelatedState
         data object Error : RelatedState
-        data class Content(val items: List<EyeFeedItem.VideoSmall>) : RelatedState
+        data class Content(
+            val items: List<EyeFeedItem.VideoSmall>,
+            val promotedVideo: EyeVideo? = null,
+        ) : RelatedState
     }
 }

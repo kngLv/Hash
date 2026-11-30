@@ -1,52 +1,43 @@
 package com.hash.home.ui.eye.detail
 
-import android.content.Context
-import android.content.Intent
+import android.app.Activity
 import android.os.Bundle
-import android.view.Gravity
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
 import androidx.activity.viewModels
-import androidx.core.content.ContextCompat
 import androidx.core.view.doOnAttach
 import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
+import com.alibaba.android.arouter.facade.annotation.Route
+import com.alibaba.android.arouter.launcher.ARouter
 import com.google.android.material.appbar.AppBarLayout
-import com.google.android.material.tabs.TabLayout
 import com.hash.common.base.activity.BaseBindingActivity
-import com.hash.common.ui.insets.applyScrollContentInsets
+import com.hash.common.ui.helper.ViewPager2Helper
+import com.hash.common.ui.indicator.IndicatorNavAdapter
 import com.hash.common.ui.insets.applyTopBarInsets
 import com.hash.common.utils.image.ImageLoader
 import com.hash.home.R
 import com.hash.home.databinding.ActivityEyeVideoDetailBinding
-import com.hash.home.databinding.ItemEyeVideoDetailInfoBinding
-import com.hash.home.ui.eye.adapter.EyeRecommendAdapter
-import com.hash.home.ui.eye.adapter.item.eyeAvatarOptions
 import com.hash.home.ui.eye.adapter.item.eyeDetailCoverOptions
-import com.hash.home.ui.eye.model.EyeFeedItem
 import com.hash.home.ui.eye.model.EyeVideo
+import com.hash.router.RouterActivityPath
 import com.hash.video.api.VideoPlaybackStatus
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import net.lucode.hackware.magicindicator.buildins.commonnavigator.CommonNavigator
 
+@Route(path = RouterActivityPath.Home.EYE_VIDEO_DETAIL)
 class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding>() {
 
     private val viewModel by viewModels<EyeVideoDetailViewModel>()
-    private val videoId by lazy { intent.getLongExtra(EXTRA_VIDEO_ID, 0L) }
-    private val relatedAdapter = EyeRecommendAdapter(flatVideoRows = true)
-    private val replyAdapter = EyeReplyAdapter()
-    private lateinit var info: ItemEyeVideoDetailInfoBinding
-    private lateinit var replyStatus: TextView
+    internal val videoId by lazy { intent.getLongExtra(EXTRA_VIDEO_ID, 0L) }
     private var promotedVideo: EyeVideo? = null
     private var hasAutoPlayed = false
+    private var indicatorCallback: ViewPager2.OnPageChangeCallback? = null
 
     override fun layoutId(): Int = R.layout.activity_eye_video_detail
 
@@ -58,28 +49,24 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
         // 竖屏视频也为简介与评论留出可滚动区域。
         binding.videoPlayer.maxDisplayHeightPx =
             (resources.configuration.screenHeightDp * resources.displayMetrics.density * 0.42f).toInt()
-        binding.detailList.layoutManager = LinearLayoutManager(this)
-        info = ItemEyeVideoDetailInfoBinding.inflate(LayoutInflater.from(this), binding.detailList, false)
-        binding.detailList.apply {
-            adapter = ConcatAdapter(DetailSingleViewAdapter(info.root), relatedAdapter)
-            applyScrollContentInsets()
+        val tabs = listOf(getString(R.string.eye_intro_tab), getString(R.string.eye_reply_tab))
+        binding.detailIndicator.navigator = CommonNavigator(this).apply {
+            isAdjustMode = false
+            adapter = IndicatorNavAdapter(tabs, textSize = 16f) { position ->
+                binding.detailPager.currentItem = position
+            }
         }
-        replyStatus = TextView(this).apply {
-            layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            gravity = Gravity.CENTER
-            minHeight = (52 * resources.displayMetrics.density).toInt()
-            setTextColor(ContextCompat.getColor(context, com.hash.common.R.color.textSecondary))
+        indicatorCallback = ViewPager2Helper.bind(binding.detailIndicator, binding.detailPager)
+        binding.detailPager.apply {
+            offscreenPageLimit = 1
+            adapter = object : FragmentStateAdapter(this@EyeVideoDetailActivity) {
+                override fun getItemCount() = tabs.size
+
+                override fun createFragment(position: Int): Fragment =
+                    if (position == 0) EyeVideoIntroFragment() else EyeVideoRepliesFragment()
+            }
         }
-        binding.replyList.apply {
-            layoutManager = LinearLayoutManager(this@EyeVideoDetailActivity)
-            adapter = ConcatAdapter(replyAdapter, DetailSingleViewAdapter(replyStatus))
-            applyScrollContentInsets()
-        }
-        binding.detailTabs.apply {
-            addTab(newTab().setText(R.string.eye_intro_tab))
-            addTab(newTab().setText(R.string.eye_reply_tab))
-        }
-        renderDetail()
+        renderPlayer(viewModel.detail.value)
     }
 
     override fun listener() {
@@ -92,30 +79,14 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
             binding.collapsedPlayback.isVisible =
                 binding.videoPlayer.isVisible && appBar.totalScrollRange > 0 && offset <= -appBar.totalScrollRange
         })
-        binding.detailTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                val showReplies = tab.position == 1
-                binding.detailList.isVisible = !showReplies
-                binding.replyList.isVisible = showReplies
-                if (showReplies && videoId > 0) viewModel.loadInitialReplies(videoId)
-            }
-            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
-            override fun onTabReselected(tab: TabLayout.Tab) = Unit
-        })
         binding.promotion.setOnClickListener { promotedVideo?.let(::openRelated) }
-        replyStatus.setOnClickListener { if (videoId > 0) viewModel.loadReplies(videoId) }
-        info.relatedStatus.setOnClickListener { if (videoId > 0) viewModel.loadRelated(videoId) }
-        relatedAdapter.setOnItemClickListener { adapter, _, position ->
-            val item = adapter.getItemOrNull(position) as? EyeFeedItem.VideoSmall
-                ?: return@setOnItemClickListener
-            openRelated(item.video)
-        }
     }
 
     override fun observer() {
-        viewModel.detail.observe(this) { renderDetail() }
-        viewModel.related.observe(this, ::renderRelated)
-        viewModel.replies.observe(this, ::renderReplies)
+        viewModel.detail.observe(this, ::renderPlayer)
+        viewModel.related.observe(this) { state ->
+            renderPromotion((state as? EyeVideoDetailViewModel.RelatedState.Content)?.promotedVideo)
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 binding.videoPlayer.playbackState
@@ -137,14 +108,12 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
 
     override fun onRestoreData(savedInstanceState: Bundle) {
         hasAutoPlayed = savedInstanceState.getBoolean(STATE_HAS_AUTO_PLAYED)
-        binding.detailTabs.getTabAt(savedInstanceState.getInt(STATE_SELECTED_TAB))?.select()
         loadData()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_HAS_AUTO_PLAYED, hasAutoPlayed)
-        outState.putInt(STATE_SELECTED_TAB, binding.detailTabs.selectedTabPosition)
     }
 
     override fun onPostResume() {
@@ -158,31 +127,19 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     }
 
     override fun onDestroy() {
+        indicatorCallback?.let(binding.detailPager::unregisterOnPageChangeCallback)
+        indicatorCallback = null
         binding.videoPlayer.releasePlayback(retainPlaybackHistory = true)
         super.onDestroy()
     }
 
-    private fun renderDetail() {
-        val detail = viewModel.detail.value
+    private fun renderPlayer(detail: EyeVideoDetail?) {
         val media = detail?.toMedia()
         binding.videoPlayer.isVisible = media != null
         if (media != null) {
             binding.videoPlayer.setMedia(media)
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) autoPlayIfReady()
         }
-
-        info.videoInfo.isVisible = detail != null
-        info.relatedSection.isVisible = videoId > 0
-        if (detail == null) return
-        info.videoTitle.text = detail.title.ifBlank { getString(R.string.eye_video_detail) }
-        info.authorRow.isVisible = !detail.author.isNullOrBlank()
-        info.authorName.text = detail.author
-        info.authorAvatar.isVisible = !detail.authorAvatar.isNullOrBlank()
-        if (info.authorRow.isVisible && info.authorAvatar.isVisible) {
-            ImageLoader.load(info.authorAvatar, detail.authorAvatar, eyeAvatarOptions)
-        }
-        info.videoDescription.text = detail.description
-        info.videoDescription.isVisible = detail.description.isNotBlank()
     }
 
     private fun autoPlayIfReady() {
@@ -213,76 +170,39 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
         if (!collapsible) binding.playerAppBar.setExpanded(true, false)
     }
 
-    private fun openRelated(video: EyeVideo) {
+    internal fun openRelated(video: EyeVideo) {
         binding.videoPlayer.pause()
-        startActivity(createIntent(this, video))
+        open(this, video)
     }
 
-    private fun renderRelated(state: EyeVideoDetailViewModel.RelatedState) {
-        val items = (state as? EyeVideoDetailViewModel.RelatedState.Content)?.items.orEmpty()
-        val promoted = items.firstOrNull { it.video.isAd } ?: items.firstOrNull().takeIf { items.size > 1 }
-        promotedVideo = promoted?.video
-        binding.promotion.isVisible = promoted != null
-        promoted?.video?.let { video ->
-            binding.promotionTitle.text = video.title
-            binding.promotionLabel.setText(if (video.isAd) R.string.eye_promotion_ad else R.string.eye_promotion_pick)
-            ImageLoader.load(binding.promotionCover, video.cover.feed ?: video.cover.detail, eyeDetailCoverOptions)
-        }
-        val relatedItems = items.filterNot { it == promoted }
-        info.relatedStatus.apply {
-            isVisible = relatedItems.isEmpty()
-            isEnabled = state == EyeVideoDetailViewModel.RelatedState.Error
-            setText(
-                when (state) {
-                    EyeVideoDetailViewModel.RelatedState.Loading -> R.string.eye_related_loading
-                    EyeVideoDetailViewModel.RelatedState.Error -> R.string.eye_related_retry
-                    is EyeVideoDetailViewModel.RelatedState.Content -> R.string.eye_related_empty
-                },
-            )
-        }
-        relatedAdapter.submitList(relatedItems)
-    }
-
-    private fun renderReplies(state: EyeVideoDetailViewModel.RepliesState) {
-        replyAdapter.submitList(state.items)
-        replyStatus.apply {
-            isVisible = state.loading || state.failed || state.hasMore || state.items.isEmpty()
-            isEnabled = state.failed || (state.hasMore && !state.loading)
-            setText(
-                when {
-                    state.loading -> R.string.eye_reply_loading
-                    state.failed -> R.string.eye_reply_retry
-                    state.hasMore -> R.string.eye_reply_more
-                    else -> R.string.eye_reply_empty
-                },
-            )
-        }
+    private fun renderPromotion(video: EyeVideo?) {
+        promotedVideo = video
+        binding.promotion.isVisible = video != null
+        if (video == null) return
+        binding.promotionTitle.text = video.title
+        binding.promotionLabel.setText(if (video.isAd) R.string.eye_promotion_ad else R.string.eye_promotion_pick)
+        ImageLoader.load(binding.promotionCover, video.cover.feed ?: video.cover.detail, eyeDetailCoverOptions)
     }
 
     companion object {
-        private const val EXTRA_VIDEO_ID = "eyeVideoId"
+        /** 路由必传的视频 ID，用于请求视频详情、相关推荐和评论。 */
+        const val EXTRA_VIDEO_ID = "eyeVideoId"
+
+        /** 列表传入的首屏视频数据，可直接展示；缺少播放地址时再请求详情。 */
         private const val EXTRA_VIDEO_PREVIEW = "eyeVideoPreview"
+
+        /** 记录本页是否已触发自动播放，避免 Activity 重建后重复播放。 */
         private const val STATE_HAS_AUTO_PLAYED = "eyeHasAutoPlayed"
-        private const val STATE_SELECTED_TAB = "eyeSelectedTab"
         private val FIXED_PLAYER_STATUSES = setOf(
             VideoPlaybackStatus.PREPARING, VideoPlaybackStatus.BUFFERING, VideoPlaybackStatus.PLAYING,
         )
 
-        fun createIntent(context: Context, videoId: Long) =
-            Intent(context, EyeVideoDetailActivity::class.java).putExtra(EXTRA_VIDEO_ID, videoId)
-
-        internal fun createIntent(context: Context, video: EyeVideo) =
-            createIntent(context, video.id).putExtra(EXTRA_VIDEO_PREVIEW, video.toDetail().toBundle())
+        internal fun open(activity: Activity, video: EyeVideo) {
+            ARouter.getInstance()
+                .build(RouterActivityPath.Home.EYE_VIDEO_DETAIL)
+                .withLong(EXTRA_VIDEO_ID, video.id)
+                .withBundle(EXTRA_VIDEO_PREVIEW, video.toDetail().toBundle())
+                .navigation(activity)
+        }
     }
-}
-
-private class DetailSingleViewAdapter(private val content: View) :
-    RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-
-    override fun getItemCount(): Int = 1
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
-        object : RecyclerView.ViewHolder(content) {}
-
-    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
 }

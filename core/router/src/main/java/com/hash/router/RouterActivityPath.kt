@@ -16,6 +16,9 @@ class RouterActivityPath {
 
         /** 视频新闻的播放场景选择页。 */
         const val NEWS_VIDEO_TYPE = "${ROOT}/news_video_type"
+
+        /** 开眼视频详情。 */
+        const val EYE_VIDEO_DETAIL = "${ROOT}/eye_video_detail"
     }
 
     object Main {
