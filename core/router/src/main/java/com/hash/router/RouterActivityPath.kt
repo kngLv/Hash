@@ -42,6 +42,10 @@ class RouterActivityPath {
         const val LOGIN = "${ROOT}/account_login"
     }
 
+    object Mine {
+        const val SETTINGS = "/mine/settings"
+    }
+
     object Floorplan {
         private const val ROOT = "/floorplan"
 

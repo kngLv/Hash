@@ -22,4 +22,17 @@
     <string name="manage_product">去上架商品</string>
     <string name="view_details">查看详情</string>
     <string name="learn_idea">学创作找灵感</string>
+    <string name="mine_settings_title">设置</string>
+    <string name="mine_settings_signed_in">已登录</string>
+    <string name="mine_settings_signed_out">未登录</string>
+    <string name="mine_settings_login">去登录</string>
+    <string name="mine_settings_preferences">偏好设置</string>
+    <string name="mine_settings_support">支持与信息</string>
+    <string name="mine_settings_general">通用设置</string>
+    <string name="mine_settings_notifications">通知设置</string>
+    <string name="mine_settings_help">帮助与客服</string>
+    <string name="mine_settings_about">关于 Hash</string>
+    <string name="mine_settings_logout">退出登录</string>
+    <string name="mine_settings_logout_title">退出登录？</string>
+    <string name="mine_settings_logout_message">退出后，需要重新登录才能使用账户功能。</string>
 </resources>

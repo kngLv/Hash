@@ -11,6 +11,7 @@
             type="com.hash.common.shared.model.UserInfoBean" />
 
         <import type="com.hash.mine.R" />
+        <import type="android.view.View" />
 
     </data>
 
@@ -86,6 +87,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@{`Hash号：` + bean.userInfo.id}"
+                        android:visibility="@{bean == null ? View.GONE : View.VISIBLE}"
                         android:textColor="@color/textTertiary"
                         android:textSize="@dimen/sp_10" />
 
@@ -160,6 +162,7 @@
                     android:layout_width="@dimen/dp_35"
                     android:layout_height="@dimen/dp_26"
                     android:background="@drawable/round_20_btn_bg"
+                    android:contentDescription="@string/mine_settings_title"
                     app:layout_constraintBottom_toBottomOf="@id/note_follow_stat"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="@id/note_follow_stat">

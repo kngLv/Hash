@@ -3,6 +3,9 @@
 
     <application>
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false" />
+        <activity
             android:name=".floorplan.FloorplanFlutterActivity"
             android:exported="false" />
     </application>

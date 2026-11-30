@@ -11,8 +11,6 @@ import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import com.alibaba.android.arouter.facade.annotation.Route
 import com.alibaba.android.arouter.launcher.ARouter
-import com.hash.common.shared.model.UserInfoBean
-import com.hash.common.IApp
 import com.hash.common.base.fragment.BaseBindingFragment
 import com.hash.common.ui.indicator.IndicatorNavAdapter
 import com.hash.common.ui.helper.ViewPager2Helper
@@ -24,8 +22,6 @@ import com.hash.common.shared.session.LoginState
 import com.hash.router.RouterActivityPath
 import com.hash.router.RouterFragmentPath
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.zip
 import net.lucode.hackware.magicindicator.buildins.commonnavigator.CommonNavigator
 import com.hash.common.ui.helper.ViewPagerSwipeRefreshHelper
 import com.hash.common.ui.helper.ProfileBgPullScaleHelper
@@ -53,9 +49,6 @@ class MineFragment : BaseBindingFragment<FragmentMineBinding>() {
     // 标记当前头像是否已显示到位，避免重复触发动画
     private var isAvatarVisible: Boolean = false
 
-    // 保存上次在界面上渲染的 userInfo，用于避免重复渲染
-    private var lastDisplayedUserInfo: UserInfoBean? = null
-
     // Profile 背景缩放 helper（从 common 模块复用）
     private var profileBgScaleHelper: ProfileBgPullScaleHelper? = null
 
@@ -68,54 +61,24 @@ class MineFragment : BaseBindingFragment<FragmentMineBinding>() {
         initSwipeRefreshLayout()
     }
 
-    private fun refreshUserInfo(userInfo: UserInfoBean) {
-        // 安全地访问 binding 并更新 UI
-        if (view != null && ::binding.isInitialized) {
-            binding.bean = userInfo
-        }
-    }
-
     override fun observer() {
-        // 1) 将 loginState 的监听绑定到 Fragment 的生命周期（onCreate..onDestroy），
-        lifecycleScope.launch {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                // 使用 zip + drop 对相邻两次发射进行配对，得到 (old, new)
-                // 这样可以精确判断“前一次状态 -> 当前状态”的转变，避免把只有一次初始发射误判为变化。
-                val flow = viewModel.loginState
-                flow.zip(flow.drop(1)) { old, new -> old to new }
-                    .collect { (old, new) ->
-                        // 从登录中变为已登录（LOGGED）时触发刷新
-                        if (old == LoginState.LOGGING && new == LoginState.LOGGED) {
-                            viewModel.refreshUserInfo()
-                        }
-                    }
-            }
-        }
         viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    viewModel.userInfoFlow.collect { userInfo ->
-                        // 每次收到 userInfo 时都与 lastDisplayedUserInfo 比较，只有变化才更新 UI。
-                        if (userInfo != null && userInfo != lastDisplayedUserInfo) {
-                            refreshUserInfo(userInfo)
-                            lastDisplayedUserInfo = userInfo
-                        }
-                    }
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
+                viewModel.loginState.collect { state ->
+                    if (state == LoginState.LOGGED) viewModel.refreshUserInfo()
                 }
             }
         }
-    }
-
-
-    override fun loadData() {
-        lifecycleScope.launch {
-            viewModel.refreshUserInfo()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.userInfoFlow.collect { binding.bean = it }
+            }
         }
     }
 
     override fun listener() {
         binding.layoutMineInfo.btnProfileSettings.setOnClickListener {
-            ARouter.getInstance().build(RouterActivityPath.Login.LOGIN)
+            ARouter.getInstance().build(RouterActivityPath.Mine.SETTINGS)
                 .navigation(requireActivity())
         }
         binding.btnFloorplan.setOnClickListener {
