@@ -2,7 +2,9 @@ package com.hash.home.ui.eye.adapter.item
 
 import android.content.Context
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.AsyncDifferConfig
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -42,24 +44,40 @@ class EyeEditorCollectionItem(
             videoAdapter.setOnItemClickListener { adapter, _, position ->
                 adapter.getItemOrNull(position)?.video?.let(onVideoClick)
             }
-            binding.videoRecycler.layoutManager =
-                LinearLayoutManager(binding.root.context, LinearLayoutManager.HORIZONTAL, false)
+            binding.videoRecycler.layoutManager = EditorVideoLayoutManager(binding.root.context)
             binding.videoRecycler.adapter = videoAdapter
         }
 
         fun bind(item: EyeFeedItem.EditorCollection) = with(binding) {
+            headingRow.isVisible = item.title.isNotBlank() || !item.subtitle.isNullOrBlank()
             titleView.text = item.title
             subtitleView.text = item.subtitle
-            subtitleView.visibility = item.subtitle.isNullOrBlank().not().toVisibility()
-            rightTextView.text = item.rightText
-            rightTextView.visibility = item.rightText.isNullOrBlank().not().toVisibility()
-            actionIcon.visibility = item.actionUrl.isNullOrBlank().not().toVisibility()
+            subtitleView.isVisible = !item.subtitle.isNullOrBlank()
             videoAdapter.submitList(item.videos)
         }
     }
 }
 
-/** 编辑精选集合内部的一条横向视频卡片。 */
+/** 单条封面铺满内容宽度，多条时露出下一张封面。 */
+private class EditorVideoLayoutManager(context: Context) : LinearLayoutManager(context, HORIZONTAL, false) {
+    private val gap = 10f.dp2px()
+    private val peek = 24f.dp2px()
+
+    override fun measureChildWithMargins(child: View, widthUsed: Int, heightUsed: Int) {
+        val params = child.layoutParams as RecyclerView.LayoutParams
+        val contentWidth = width - paddingLeft - paddingRight
+        params.width = if (itemCount > 1 && contentWidth > 0) {
+            (contentWidth - gap - peek).coerceAtLeast(1)
+        } else {
+            ViewGroup.LayoutParams.MATCH_PARENT
+        }
+        params.marginEnd = if (getPosition(child) in 0 until itemCount - 1) gap else 0
+        params.resolveLayoutDirection(layoutDirection)
+        super.measureChildWithMargins(child, widthUsed, heightUsed)
+    }
+}
+
+/** 编辑精选集合中的横向视频。 */
 private class EditorVideoAdapter :
     BaseQuickAdapter<EyeFeedItem.FollowVideo, EditorVideoAdapter.Holder>(config = ASYNC_DIFF_CONFIG) {
 
@@ -75,45 +93,19 @@ private class EditorVideoAdapter :
     )
 
     override fun onBindViewHolder(holder: Holder, position: Int, item: EyeFeedItem.FollowVideo?) {
-        item?.let { holder.bind(it, isSingleItem = items.size == 1) }
-    }
-
-    override fun onCurrentListChanged(
-        previousList: List<EyeFeedItem.FollowVideo>,
-        currentList: List<EyeFeedItem.FollowVideo>,
-    ) {
-        super.onCurrentListChanged(previousList, currentList)
-        // 第一项的数据未变时，Diff 不会重新绑定；列表由单条与多条之间切换时需刷新它的宽度。
-        if ((previousList.size == 1) != (currentList.size == 1) && currentList.isNotEmpty()) {
-            notifyItemChanged(0)
-        }
+        item?.let(holder::bind)
     }
 
     class Holder(
         private val binding: ItemEyeEditorVideoBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
-        fun bind(item: EyeFeedItem.FollowVideo, isSingleItem: Boolean) = with(binding) {
-            updateCardWidth(isSingleItem)
+        fun bind(item: EyeFeedItem.FollowVideo) = with(binding) {
             ImageLoader.load(coverView, item.video.cover.feed ?: item.video.cover.detail, eyeCoverOptions)
             titleView.text = item.video.title
-            metaView.text = item.video.metaText(item.publisher.title)
+            metaView.text = item.byline
+            metaView.isVisible = !metaView.text.isNullOrBlank()
             durationView.text = item.video.durationSeconds.toDurationText()
-        }
-
-        /** 单条视频占满横向列表；多条视频保留固定宽度以便横向浏览。 */
-        private fun updateCardWidth(isSingleItem: Boolean) {
-            val params = binding.root.layoutParams as ViewGroup.MarginLayoutParams
-            val targetWidth = if (isSingleItem) {
-                ViewGroup.LayoutParams.MATCH_PARENT
-            } else {
-                EDITOR_CARD_WIDTH_DP.dp2px()
-            }
-            val targetEndMargin = if (isSingleItem) 0 else EDITOR_CARD_END_MARGIN_DP.dp2px()
-            if (params.width == targetWidth && params.marginEnd == targetEndMargin) return
-
-            params.width = targetWidth
-            params.marginEnd = targetEndMargin
-            binding.root.layoutParams = params
+            durationView.isVisible = item.video.durationSeconds > 0
         }
     }
 
@@ -131,8 +123,5 @@ private class EditorVideoAdapter :
                 ): Boolean = oldItem == newItem
             },
         ).build()
-
-        private const val EDITOR_CARD_WIDTH_DP = 288f
-        private const val EDITOR_CARD_END_MARGIN_DP = 10f
     }
 }

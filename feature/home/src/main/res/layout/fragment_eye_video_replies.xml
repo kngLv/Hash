@@ -1,24 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <FrameLayout
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/reply_list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/surface">
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/reply_list"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:paddingBottom="16dp" />
-
-        <TextView
-            android:id="@+id/reply_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:minHeight="52dp"
-            android:textColor="@color/textSecondary" />
-    </FrameLayout>
+        android:background="@color/background"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp" />
 </layout>

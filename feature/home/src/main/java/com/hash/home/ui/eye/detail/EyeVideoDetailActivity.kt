@@ -21,7 +21,7 @@ import com.hash.common.ui.insets.applyTopBarInsets
 import com.hash.common.utils.image.ImageLoader
 import com.hash.home.R
 import com.hash.home.databinding.ActivityEyeVideoDetailBinding
-import com.hash.home.ui.eye.adapter.item.eyeDetailCoverOptions
+import com.hash.home.ui.eye.adapter.item.eyeCoverOptions
 import com.hash.home.ui.eye.model.EyeVideo
 import com.hash.router.RouterActivityPath
 import com.hash.video.api.VideoPlaybackStatus
@@ -181,7 +181,9 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
         if (video == null) return
         binding.promotionTitle.text = video.title
         binding.promotionLabel.setText(if (video.isAd) R.string.eye_promotion_ad else R.string.eye_promotion_pick)
-        ImageLoader.load(binding.promotionCover, video.cover.feed ?: video.cover.detail, eyeDetailCoverOptions)
+        val cover = video.cover.feed ?: video.cover.detail
+        binding.promotionCover.isVisible = !cover.isNullOrBlank()
+        ImageLoader.load(binding.promotionCover, cover, eyeCoverOptions)
     }
 
     companion object {

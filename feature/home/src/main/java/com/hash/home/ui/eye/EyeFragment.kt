@@ -98,6 +98,5 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
         is EyeFeedItem.SectionHeader -> "textCard/header5（分区标题）"
         is EyeFeedItem.FollowVideo -> "followCard（关注视频）"
         is EyeFeedItem.VideoSmall -> "videoSmallCard（小视频）"
-        is EyeFeedItem.SectionFooter -> "textCard/footer2（分区底部）"
     }
 }

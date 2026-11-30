@@ -20,7 +20,7 @@
                 android:id="@+id/player_app_bar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/surface"
+                android:background="@color/background"
                 app:elevation="0dp">
 
                 <com.hash.video.ui.player.EmbeddedVideoPlayerView
@@ -34,27 +34,24 @@
                     android:id="@+id/promotion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="16dp"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginBottom="6dp"
-                    android:background="@drawable/bg_eye_detail_promotion"
                     android:foreground="?attr/selectableItemBackground"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="9dp"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="9dp"
                     android:visibility="gone">
 
                     <ImageView
                         android:id="@+id/promotion_cover"
-                        android:layout_width="64dp"
-                        android:layout_height="42dp"
+                        android:layout_width="56dp"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="12dp"
                         android:contentDescription="@null"
                         android:scaleType="centerCrop" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
@@ -63,10 +60,10 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
+                            android:fontFamily="sans-serif-medium"
                             android:maxLines="1"
                             android:textColor="@color/textTitle"
-                            android:textSize="14sp"
-                            android:fontFamily="sans-serif-medium" />
+                            android:textSize="14sp" />
 
                         <TextView
                             android:id="@+id/promotion_label"
@@ -74,23 +71,22 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:textColor="@color/textSecondary"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <ImageView
                         android:layout_width="16dp"
                         android:layout_height="16dp"
-                        android:layout_marginHorizontal="4dp"
+                        android:layout_marginStart="8dp"
                         android:contentDescription="@null"
-                        android:rotation="180"
-                        android:src="@drawable/ic_toolbar_back" />
+                        android:src="@drawable/ic_eye_arrow" />
                 </LinearLayout>
 
                 <net.lucode.hackware.magicindicator.MagicIndicator
                     android:id="@+id/detail_indicator"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/dp_50"
-                    android:background="@color/surface" />
+                    android:layout_height="48dp"
+                    android:paddingHorizontal="6dp" />
 
                 <View
                     android:layout_width="match_parent"
@@ -109,7 +105,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/eye_collapsed_playback_height"
                 android:layout_gravity="top"
-                android:background="@color/surface"
+                android:background="@color/background"
                 android:visibility="gone">
 
                 <ImageButton
@@ -121,23 +117,31 @@
                     android:contentDescription="@string/common_back"
                     android:padding="12dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_toolbar_back" />
+                    android:src="@drawable/ic_toolbar_back"
+                    app:tint="@color/textTitle" />
 
-                <TextView
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/resume_playback"
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
                     android:layout_gravity="center"
                     android:background="?attr/selectableItemBackground"
-                    android:drawableStart="@android:drawable/ic_media_play"
-                    android:drawablePadding="6dp"
-                    android:drawableTint="@color/primary"
+                    android:drawablePadding="8dp"
                     android:gravity="center"
                     android:paddingHorizontal="16dp"
+                    android:fontFamily="sans-serif-medium"
                     android:text="@string/eye_resume_playback"
+                    android:textAllCaps="false"
                     android:textColor="@color/primary"
                     android:textSize="16sp"
-                    android:textStyle="bold" />
+                    app:drawableStartCompat="@drawable/ic_eye_detail_play"
+                    app:drawableTint="@color/primary" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_gravity="bottom"
+                    android:background="@color/divider" />
             </FrameLayout>
         </androidx.coordinatorlayout.widget.CoordinatorLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

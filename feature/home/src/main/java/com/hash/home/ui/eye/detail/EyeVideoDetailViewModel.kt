@@ -22,7 +22,7 @@ internal class EyeVideoDetailViewModel : BaseViewModel() {
     val related: LiveData<RelatedState> = mutableRelated
     private var requestingRelated = false
 
-    private val mutableReplies = MutableLiveData(RepliesState())
+    private val mutableReplies = MutableLiveData<RepliesState>()
     val replies: LiveData<RepliesState> = mutableReplies
     private var nextRepliesUrl: String? = null
     private var repliesLoaded = false
@@ -39,8 +39,10 @@ internal class EyeVideoDetailViewModel : BaseViewModel() {
             .onBody { payload ->
                 val video = EyeFeedItemMapper.mapVideo(payload)?.takeIf { it.id == videoId }?.toDetail()
                 if (video != null) {
+                    val preview = mutableDetail.value
                     mutableDetail.value = video.copy(
-                        coverUrl = video.coverUrl?.takeIf(String::isNotBlank) ?: mutableDetail.value?.coverUrl,
+                        coverUrl = video.coverUrl ?: preview?.coverUrl,
+                        shareUrl = video.shareUrl ?: preview?.shareUrl,
                     )
                 }
             }
@@ -72,7 +74,7 @@ internal class EyeVideoDetailViewModel : BaseViewModel() {
     }
 
     fun loadReplies(videoId: Long) {
-        val current = mutableReplies.value ?: return
+        val current = mutableReplies.value ?: RepliesState()
         if (current.loading || (repliesLoaded && nextRepliesUrl == null)) return
         val requestedUrl = nextRepliesUrl
         mutableReplies.value = current.copy(loading = true, failed = false)

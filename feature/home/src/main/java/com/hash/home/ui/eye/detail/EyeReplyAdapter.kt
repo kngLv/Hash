@@ -39,6 +39,7 @@ internal class EyeReplyAdapter :
                 )
             }
             likes.isVisible = reply.likeCount > 0
+            replyMeta.isVisible = date.isVisible || likes.isVisible
             likes.text = context.getString(R.string.eye_reply_likes, reply.likeCount)
         }
     }

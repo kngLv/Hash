@@ -9,7 +9,6 @@ import com.chad.library.adapter4.BaseMultiItemAdapter.OnMultiItemAdapterListener
 import com.chad.library.adapter4.BaseQuickAdapter
 import com.hash.home.ui.eye.adapter.item.EyeEditorCollectionItem
 import com.hash.home.ui.eye.adapter.item.EyeFollowVideoItem
-import com.hash.home.ui.eye.adapter.item.EyeSectionFooterItem
 import com.hash.home.ui.eye.adapter.item.EyeSectionHeaderItem
 import com.hash.home.ui.eye.adapter.item.EyeVideoSmallItem
 import com.hash.home.ui.eye.model.EyeFeedItem
@@ -17,7 +16,6 @@ import com.hash.home.ui.eye.model.EyeVideo
 
 /** 开眼推荐流的多类型 Adapter。使用 Diff 仅刷新实际变化的条目。 */
 class EyeRecommendAdapter(
-    flatVideoRows: Boolean = false,
     onEditorVideoClick: (EyeVideo) -> Unit = {},
 ) :
     BaseQuickAdapter<EyeFeedItem, RecyclerView.ViewHolder>(config = ASYNC_DIFF_CONFIG) {
@@ -25,8 +23,7 @@ class EyeRecommendAdapter(
     private val editorCollectionItem = EyeEditorCollectionItem(onEditorVideoClick)
     private val sectionHeaderItem = EyeSectionHeaderItem()
     private val followVideoItem = EyeFollowVideoItem()
-    private val videoSmallItem = EyeVideoSmallItem(flatVideoRows)
-    private val sectionFooterItem = EyeSectionFooterItem()
+    private val videoSmallItem = EyeVideoSmallItem()
 
     override fun onCreateViewHolder(
         context: Context,
@@ -55,7 +52,6 @@ class EyeRecommendAdapter(
             EyeItemViewType.SECTION_HEADER -> sectionHeaderItem
             EyeItemViewType.FOLLOW_VIDEO -> followVideoItem
             EyeItemViewType.VIDEO_SMALL -> videoSmallItem
-            EyeItemViewType.SECTION_FOOTER -> sectionFooterItem
             else -> error("未注册开眼列表 ViewType: $viewType")
         } as OnMultiItemAdapterListener<EyeFeedItem, RecyclerView.ViewHolder>
 
@@ -64,7 +60,6 @@ class EyeRecommendAdapter(
         is EyeFeedItem.SectionHeader -> EyeItemViewType.SECTION_HEADER
         is EyeFeedItem.FollowVideo -> EyeItemViewType.FOLLOW_VIDEO
         is EyeFeedItem.VideoSmall -> EyeItemViewType.VIDEO_SMALL
-        is EyeFeedItem.SectionFooter -> EyeItemViewType.SECTION_FOOTER
     }
 
     private companion object {
@@ -87,10 +82,9 @@ private fun EyeFeedItem.diffKey(): String = when (this) {
     is EyeFeedItem.SectionHeader -> "header:${actionUrl ?: text}"
     is EyeFeedItem.FollowVideo -> "follow:${video.id}"
     is EyeFeedItem.VideoSmall -> "small:${video.id}"
-    is EyeFeedItem.SectionFooter -> "footer:${actionUrl ?: text}"
 }
 
-/** 推荐流 5 种顶层条目的 ViewType。 */
+/** 推荐流中可见条目的 ViewType，与长按提示的接口类型对应。 */
 internal object EyeItemViewType {
     /** squareCardCollection（编辑精选） */
     const val EDITOR_COLLECTION = 0
@@ -104,6 +98,4 @@ internal object EyeItemViewType {
     /** videoSmallCard（小视频） */
     const val VIDEO_SMALL = 3
 
-    /** textCard/footer2（分区底部） */
-    const val SECTION_FOOTER = 4
 }

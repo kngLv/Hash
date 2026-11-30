@@ -22,7 +22,7 @@ import org.junit.Test
 class EyeFeedItemMapperTest {
 
     @Test
-    fun `应将当前推荐接口的五种展示卡片映射为页面模型`() {
+    fun `映射推荐流的四类内容并跳过未接入的分区尾入口`() {
         val video = EyePayload(
             id = 315165,
             title = "无限乐趣",
@@ -85,14 +85,14 @@ class EyeFeedItemMapperTest {
 
         val mapped = EyeFeedItemMapper.map(source)
 
-        assertEquals(5, mapped.size)
+        assertEquals(4, mapped.size)
         assertTrue(mapped[0] is EyeFeedItem.EditorCollection)
         assertTrue(mapped[1] is EyeFeedItem.SectionHeader)
         assertTrue(mapped[2] is EyeFeedItem.FollowVideo)
         assertTrue(mapped[3] is EyeFeedItem.VideoSmall)
-        assertTrue(mapped[4] is EyeFeedItem.SectionFooter)
         val collection = mapped[0] as EyeFeedItem.EditorCollection
         assertEquals("开眼编辑精选", collection.title)
+        assertEquals("全球创意视频精选", collection.videos.single().byline)
         assertEquals(315165L, collection.videos.single().video.id)
         val smallVideo = (mapped[3] as EyeFeedItem.VideoSmall).video
         assertEquals("https://example.com/cover.jpg", smallVideo.cover.feed)

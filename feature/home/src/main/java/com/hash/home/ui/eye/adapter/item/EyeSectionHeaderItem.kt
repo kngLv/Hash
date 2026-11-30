@@ -24,7 +24,6 @@ class EyeSectionHeaderItem : OnMultiItemAdapterListener<EyeFeedItem, EyeSectionH
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(item: EyeFeedItem.SectionHeader) = with(binding) {
             titleView.text = item.text
-            actionIcon.visibility = item.actionUrl.isNullOrBlank().not().toVisibility()
         }
     }
 }

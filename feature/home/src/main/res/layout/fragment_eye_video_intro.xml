@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/surface"
+        android:background="@color/background"
         android:orientation="vertical">
 
         <LinearLayout
@@ -18,36 +19,10 @@
                 android:id="@+id/video_info"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/surface"
                 android:orientation="vertical"
                 android:paddingHorizontal="16dp"
-                android:paddingVertical="16dp">
-
-                <LinearLayout
-                    android:id="@+id/author_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:id="@+id/author_avatar"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_marginEnd="10dp"
-                        android:contentDescription="@null"
-                        android:scaleType="centerCrop"
-                        tools:src="@tools:sample/avatars" />
-
-                    <TextView
-                        android:id="@+id/author_name"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/textSecondary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                android:paddingTop="20dp"
+                android:paddingBottom="24dp">
 
                 <TextView
                     android:id="@+id/video_title"
@@ -56,17 +31,73 @@
                     android:accessibilityHeading="true"
                     android:lineSpacingExtra="2dp"
                     android:textColor="@color/textTitle"
-                    android:textSize="20sp"
+                    android:textSize="24sp"
                     android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/author_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/author_avatar"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginEnd="8dp"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop"
+                        tools:src="@tools:sample/avatars" />
+
+                    <TextView
+                        android:id="@+id/author_name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/video_description"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:lineSpacingExtra="4dp"
+                    android:layout_marginTop="14dp"
+                    android:lineSpacingExtra="5dp"
                     android:textColor="@color/textBody"
-                    android:textSize="14sp" />
+                    android:textSize="15sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:baselineAligned="false"
+                    android:gravity="start|center_vertical"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        style="@style/EyeDetailAction"
+                        android:background="@null"
+                        android:enabled="false"
+                        android:text="@string/eye_video_like"
+                        app:drawableStartCompat="@drawable/ic_eye_detail_like" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        style="@style/EyeDetailAction"
+                        android:background="@null"
+                        android:enabled="false"
+                        android:text="@string/eye_video_download"
+                        app:drawableStartCompat="@drawable/ic_eye_detail_download" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/share_video"
+                        style="@style/EyeDetailAction"
+                        android:background="?attr/selectableItemBackground"
+                        android:text="@string/eye_video_share"
+                        app:drawableStartCompat="@drawable/ic_eye_detail_share" />
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout
@@ -74,17 +105,22 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="4dp"
                 android:orientation="vertical">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/divider" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="4dp"
                     android:accessibilityHeading="true"
                     android:text="@string/eye_related_title"
                     android:textColor="@color/textTitle"
-                    android:textSize="16sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -106,7 +142,6 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@color/surface"
             android:clipToPadding="false"
             android:paddingBottom="16dp"
             tools:itemCount="3"

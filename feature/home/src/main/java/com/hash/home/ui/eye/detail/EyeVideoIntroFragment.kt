@@ -1,5 +1,6 @@
 package com.hash.home.ui.eye.detail
 
+import android.content.Intent
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
@@ -17,7 +18,7 @@ import com.hash.home.ui.eye.model.EyeFeedItem
 
 class EyeVideoIntroFragment : BaseBindingFragment<FragmentEyeVideoIntroBinding>() {
     private val viewModel by activityViewModels<EyeVideoDetailViewModel>()
-    private val relatedAdapter = EyeRecommendAdapter(flatVideoRows = true)
+    private val relatedAdapter = EyeRecommendAdapter()
     private val host get() = requireActivity() as EyeVideoDetailActivity
 
     override fun layoutId(): Int = R.layout.fragment_eye_video_intro
@@ -41,6 +42,15 @@ class EyeVideoIntroFragment : BaseBindingFragment<FragmentEyeVideoIntroBinding>(
     }
 
     override fun listener() {
+        binding.shareVideo.setOnClickListener {
+            val text = viewModel.detail.value?.shareText?.takeIf(String::isNotEmpty)
+                ?: return@setOnClickListener
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            startActivity(Intent.createChooser(intent, null))
+        }
         binding.relatedStatus.setOnClickListener { viewModel.loadRelated(host.videoId) }
         relatedAdapter.setOnItemClickListener { adapter, _, position ->
             val item = adapter.getItemOrNull(position) as? EyeFeedItem.VideoSmall
@@ -61,6 +71,7 @@ class EyeVideoIntroFragment : BaseBindingFragment<FragmentEyeVideoIntroBinding>(
             }
             binding.videoDescription.text = detail.description
             binding.videoDescription.isVisible = detail.description.isNotBlank()
+            binding.shareVideo.isEnabled = detail.shareText.isNotEmpty()
         }
         viewModel.related.observe(viewLifecycleOwner) { state ->
             val items = (state as? EyeVideoDetailViewModel.RelatedState.Content)?.items.orEmpty()

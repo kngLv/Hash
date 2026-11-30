@@ -3,15 +3,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="288dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="10dp">
+        android:foreground="?attr/selectableItemBackground">
 
         <FrameLayout
             android:id="@+id/coverContainer"
-            android:layout_width="match_parent"
-            android:layout_height="162dp"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:background="@drawable/bg_eye_cover_placeholder"
+            app:layout_constraintDimensionRatio="H,16:9"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
@@ -30,10 +32,9 @@
                 android:layout_margin="8dp"
                 android:background="@drawable/bg_eye_duration"
                 android:paddingHorizontal="6dp"
-                android:paddingVertical="3dp"
+                android:paddingVertical="2dp"
                 android:textColor="@color/white"
                 android:textSize="11sp" />
-
         </FrameLayout>
 
         <TextView
@@ -42,9 +43,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="2"
             android:textColor="@color/textTitle"
-            android:textSize="15sp"
+            android:textSize="22sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -54,14 +56,13 @@
             android:id="@+id/metaView"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
+            android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/textSecondary"
-            android:textSize="12sp"
+            android:textSize="13sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/titleView" />
-
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

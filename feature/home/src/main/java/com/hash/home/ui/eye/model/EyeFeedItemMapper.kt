@@ -12,29 +12,20 @@ object EyeFeedItemMapper {
     fun map(items: List<EyeRecommendItem>): List<EyeFeedItem> = items.mapNotNull(::map)
 
     private fun map(item: EyeRecommendItem): EyeFeedItem? = when (item.type) {
-        TYPE_TEXT_CARD -> mapTextCard(item.data)
+        TYPE_TEXT_CARD -> mapSectionHeader(item.data)
         TYPE_FOLLOW_CARD -> mapFollowVideo(item.data)
         TYPE_VIDEO_SMALL_CARD -> item.data.toVideoOrNull()?.let(EyeFeedItem::VideoSmall)
         TYPE_SQUARE_CARD_COLLECTION -> mapEditorCollection(item.data)
         else -> null
     }
 
-    private fun mapTextCard(data: EyePayload): EyeFeedItem? {
-        val text = data.text?.takeIf(String::isNotBlank) ?: return null
-        return when (data.type) {
-            TYPE_TEXT_HEADER -> EyeFeedItem.SectionHeader(
-                text = text,
-                actionUrl = data.actionUrl,
-                showFollow = data.follow != null,
-            )
-
-            TYPE_TEXT_FOOTER -> EyeFeedItem.SectionFooter(
-                text = text,
-                actionUrl = data.actionUrl,
-            )
-
-            else -> null
-        }
+    private fun mapSectionHeader(data: EyePayload): EyeFeedItem.SectionHeader? {
+        if (data.type != TYPE_TEXT_HEADER) return null
+        return EyeFeedItem.SectionHeader(
+            text = data.text?.takeIf(String::isNotBlank) ?: return null,
+            actionUrl = data.actionUrl,
+            showFollow = data.follow != null,
+        )
     }
 
     private fun mapFollowVideo(data: EyePayload): EyeFeedItem.FollowVideo? {
@@ -54,7 +45,6 @@ object EyeFeedItemMapper {
         return EyeFeedItem.EditorCollection(
             title = header.title.orEmpty(),
             subtitle = header.subTitle,
-            rightText = header.rightText,
             actionUrl = header.actionUrl,
             videos = videos,
         )
@@ -182,5 +172,4 @@ object EyeFeedItemMapper {
     private const val TYPE_VIDEO_SMALL_CARD = "videoSmallCard"
     private const val TYPE_SQUARE_CARD_COLLECTION = "squareCardCollection"
     private const val TYPE_TEXT_HEADER = "header5"
-    private const val TYPE_TEXT_FOOTER = "footer2"
 }

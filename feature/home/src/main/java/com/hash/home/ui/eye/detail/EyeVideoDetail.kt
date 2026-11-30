@@ -1,5 +1,6 @@
 package com.hash.home.ui.eye.detail
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.core.os.bundleOf
 import com.hash.home.ui.eye.model.EyeVideo
@@ -16,7 +17,11 @@ internal data class EyeVideoDetail(
     val authorAvatar: String?,
     val width: Int?,
     val height: Int?,
+    val shareUrl: String?,
 ) {
+    val shareText: String
+        get() = listOfNotNull(title.trim().takeIf(String::isNotEmpty), shareUrl).joinToString("\n")
+
     fun toMedia(): VideoMedia? = playUrl?.let { url ->
         VideoMedia(
             id = "eye:$id",
@@ -33,6 +38,7 @@ internal data class EyeVideoDetail(
         "id" to id, "title" to title, "description" to description, "coverUrl" to coverUrl,
         "playUrl" to playUrl,
         "author" to author, "authorAvatar" to authorAvatar, "width" to width, "height" to height,
+        "shareUrl" to shareUrl,
     )
 
     companion object {
@@ -47,6 +53,7 @@ internal data class EyeVideoDetail(
                 authorAvatar = getString("authorAvatar"),
                 width = getInt("width").takeIf { it > 0 },
                 height = getInt("height").takeIf { it > 0 },
+                shareUrl = getString("shareUrl").toPublicShareUrl(),
             )
         }
     }
@@ -58,7 +65,7 @@ internal fun EyeVideo.toDetail(): EyeVideoDetail {
         id = id,
         title = title,
         description = editorDescription?.takeIf(String::isNotBlank) ?: description,
-        coverUrl = cover.detail ?: cover.feed,
+        coverUrl = cover.detail?.takeIf(String::isNotBlank) ?: cover.feed?.takeIf(String::isNotBlank),
         playUrl = playUrl?.takeIf(String::isNotBlank) ?: playInfo.firstNotNullOfOrNull { track ->
             track.url?.takeIf(String::isNotBlank)
                 ?: track.sources.firstNotNullOfOrNull { it.url?.takeIf(String::isNotBlank) }
@@ -67,5 +74,15 @@ internal fun EyeVideo.toDetail(): EyeVideoDetail {
         authorAvatar = author?.avatarUrl,
         width = firstTrack?.width,
         height = firstTrack?.height,
+        shareUrl = webUrl?.raw.toPublicShareUrl() ?: webUrl?.forWeibo.toPublicShareUrl(),
     )
+}
+
+private fun String?.toPublicShareUrl(): String? {
+    val url = this?.trim()?.takeIf(String::isNotEmpty) ?: return null
+    val uri = Uri.parse(url)
+    return url.takeIf {
+        (uri.scheme.equals("https", ignoreCase = true) || uri.scheme.equals("http", ignoreCase = true)) &&
+            !uri.host.isNullOrBlank()
+    }
 }

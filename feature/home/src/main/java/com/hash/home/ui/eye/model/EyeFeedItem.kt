@@ -7,7 +7,6 @@ sealed interface EyeFeedItem {
     data class EditorCollection(
         val title: String,
         val subtitle: String?,
-        val rightText: String?,
         val actionUrl: String?,
         val videos: List<FollowVideo>,
     ) : EyeFeedItem
@@ -23,17 +22,16 @@ sealed interface EyeFeedItem {
     data class FollowVideo(
         val publisher: EyeVideoPublisher,
         val video: EyeVideo,
-    ) : EyeFeedItem
+    ) : EyeFeedItem {
+        /** 优先署名作者，栏目标题与片名相同时省略。 */
+        val byline: String?
+            get() = video.author?.name?.takeIf(String::isNotBlank)
+                ?: publisher.title.takeIf { it.isNotBlank() && it != video.title }
+    }
 
     /** 普通小视频卡片。 */
     data class VideoSmall(
         val video: EyeVideo,
-    ) : EyeFeedItem
-
-    /** 分区底部入口，例如“查看全部热门排行”。 */
-    data class SectionFooter(
-        val text: String,
-        val actionUrl: String?,
     ) : EyeFeedItem
 }
 
