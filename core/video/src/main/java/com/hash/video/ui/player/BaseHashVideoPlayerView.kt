@@ -166,8 +166,8 @@ abstract class BaseHashVideoPlayerView @JvmOverloads constructor(
     /** 播放当前绑定的视频。 */
     open fun play() {
         media?.let {
-            attachRender()
-            controller.play(it)
+            controller.play(it, this)
+            showTransferredFrameIfNeeded()
         }
     }
 
@@ -177,8 +177,9 @@ abstract class BaseHashVideoPlayerView @JvmOverloads constructor(
         play()
     }
 
-    /** 页面销毁时释放当前播放器拥有的播放会话。 */
-    fun releasePlayback() = controller.releasePlayback()
+    /** 释放播放会话。保留历史时，可在返回上一页后用缓存进度和画面续播。 */
+    fun releasePlayback(retainPlaybackHistory: Boolean = false) =
+        controller.releasePlayback(retainPlaybackHistory)
 
     /** 仅在绑定媒体为当前播放源时暂停。 */
     fun pause() {

@@ -32,18 +32,20 @@ internal class VideoController(context: Context) {
     var playbackToken: VideoPlaybackControlToken = VideoPlaybackControlToken()
 
     @MainThread
-    fun play(media: VideoMedia) =
+    fun play(media: VideoMedia, renderContainer: ViewGroup) =
         VideoPlayerEngine.play(
             application,
             playbackToken,
             media,
             showNotification,
             showNotificationArtwork,
+            renderContainer,
         )
 
     /** 释放当前播放器拥有的播放会话。 */
     @MainThread
-    fun releasePlayback() = VideoPlayerEngine.release(application, playbackToken)
+    fun releasePlayback(retainPlaybackHistory: Boolean) =
+        VideoPlayerEngine.release(application, playbackToken, retainPlaybackHistory)
 
     @MainThread
     fun pause() = VideoPlayerEngine.pause(playbackToken)

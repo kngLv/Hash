@@ -19,7 +19,7 @@ import com.hash.home.ui.eye.vm.EyeRecommendViewModel
 class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
 
     private val viewModel by viewModels<EyeRecommendViewModel>()
-    private val adapter by lazy { EyeRecommendAdapter(::openVideo) }
+    private val adapter by lazy { EyeRecommendAdapter(onEditorVideoClick = ::openVideo) }
 
     override fun loadingViewModel() = viewModel
 

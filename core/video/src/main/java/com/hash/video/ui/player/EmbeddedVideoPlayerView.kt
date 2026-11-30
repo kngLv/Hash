@@ -25,6 +25,24 @@ open class EmbeddedVideoPlayerView @JvmOverloads constructor(
     /** 当前播放器的控制面板；只暴露面板供业务配置按钮，不替换面板实例。 */
     val panel: EmbeddedVideoControlPanel
         get() = controlPanel
+
+    /** 页面可限制内嵌播放器的高度，真实画面仍按原比例适配。 */
+    var maxDisplayHeightPx: Int? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            refreshDisplaySize()
+        }
+
+    override fun resolveDisplaySize(
+        containerWidth: Int,
+        containerHeight: Int,
+        media: VideoMedia,
+    ): VideoDisplaySize {
+        val size = super.resolveDisplaySize(containerWidth, containerHeight, media)
+        val limit = maxDisplayHeightPx?.takeIf { it > 0 } ?: return size
+        return size.copy(height = size.height.coerceAtMost(limit))
+    }
     /** 当前媒体已经出现过真实视频画面后，暂停或短暂缓冲都不应再回退到封面。 */
     private var hasDisplayedPlaybackFrame = false
 

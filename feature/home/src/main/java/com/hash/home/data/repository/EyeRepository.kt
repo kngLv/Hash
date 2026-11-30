@@ -1,5 +1,6 @@
 package com.hash.home.data.repository
 
+import android.net.Uri
 import com.hash.common.utils.GlobalUtil
 import com.hash.home.data.api.EyeApi
 import com.hash.home.data.api.eyeApi
@@ -33,6 +34,14 @@ class EyeRepository(
 
     fun loadRelatedVideos(videoId: Long) = requestRaw {
         eyeApi.relatedVideos(videoId, udidProvider())
+    }
+
+    internal fun loadVideoReplies(videoId: Long, nextPageUrl: String?) = requestRaw {
+        val url = nextPageUrl ?: "${EyeApi.BASE_URL}/api/v2/replies/video?videoId=$videoId"
+        val secureUrl = url.toSecureEyeUrl()
+        val uri = Uri.parse(secureUrl)
+        require(uri.scheme == "https" && uri.host == Uri.parse(EyeApi.BASE_URL).host)
+        eyeApi.videoReplies(secureUrl, udidProvider())
     }
 
     private fun String.toSecureEyeUrl(): String =

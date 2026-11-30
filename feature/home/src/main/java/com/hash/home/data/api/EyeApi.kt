@@ -2,13 +2,14 @@ package com.hash.home.data.api
 
 import com.hash.home.data.model.EyePayload
 import com.hash.home.data.model.EyeRecommendResponse
+import com.hash.home.data.model.EyeRepliesResponse
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Url
 
 /** 开眼首页推荐与视频详情接口。 */
-interface EyeApi {
+internal interface EyeApi {
 
     /** 首页“推荐”列表；首屏传 [HOMEPAGE_RECOMMEND_URL]，分页传响应中的 nextPageUrl。 */
     @GET
@@ -32,11 +33,11 @@ interface EyeApi {
     ): EyeRecommendResponse
 
     /** 获取指定视频的评论列表。 */
-    @GET("$BASE_URL/api/v2/replies/video")
+    @GET
     suspend fun videoReplies(
-        @Query("videoId") videoId: Long,
+        @Url url: String,
         @Query("udid") udid: String,
-    ): String
+    ): EyeRepliesResponse
 
     companion object {
         const val BASE_URL = "https://baobab.kaiyanapp.com"

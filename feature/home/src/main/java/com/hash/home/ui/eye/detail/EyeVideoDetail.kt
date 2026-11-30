@@ -12,8 +12,6 @@ internal data class EyeVideoDetail(
     val description: String,
     val coverUrl: String?,
     val playUrl: String?,
-    val durationSeconds: Long,
-    val category: String?,
     val author: String?,
     val authorAvatar: String?,
     val width: Int?,
@@ -33,7 +31,7 @@ internal data class EyeVideoDetail(
 
     fun toBundle() = bundleOf(
         "id" to id, "title" to title, "description" to description, "coverUrl" to coverUrl,
-        "playUrl" to playUrl, "duration" to durationSeconds, "category" to category,
+        "playUrl" to playUrl,
         "author" to author, "authorAvatar" to authorAvatar, "width" to width, "height" to height,
     )
 
@@ -45,8 +43,6 @@ internal data class EyeVideoDetail(
                 description = getString("description").orEmpty(),
                 coverUrl = getString("coverUrl"),
                 playUrl = getString("playUrl"),
-                durationSeconds = getLong("duration"),
-                category = getString("category"),
                 author = getString("author"),
                 authorAvatar = getString("authorAvatar"),
                 width = getInt("width").takeIf { it > 0 },
@@ -67,8 +63,6 @@ internal fun EyeVideo.toDetail(): EyeVideoDetail {
             track.url?.takeIf(String::isNotBlank)
                 ?: track.sources.firstNotNullOfOrNull { it.url?.takeIf(String::isNotBlank) }
         },
-        durationSeconds = durationSeconds,
-        category = category,
         author = author?.name,
         authorAvatar = author?.avatarUrl,
         width = firstTrack?.width,

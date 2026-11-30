@@ -186,9 +186,13 @@ internal object VideoPlayerEngine {
         media: VideoMedia,
         showNotification: Boolean,
         showNotificationArtwork: Boolean,
+        renderContainer: ViewGroup? = null,
     ) {
         checkMainThread()
         markForegroundPlaybackRequest()
+        // 新页面先取得播放凭证，再把唯一画面迁到自己的播放器。
+        activeToken = token
+        renderContainer?.let { attachRenderTo(application, token, it, media) }
         //匹配当前队列中是否存在该视频，若存在则直接播放队列中的视频
         val matchingPlaylistIndex = playbackQueue
             ?.takeIf { it.token === token }
@@ -207,7 +211,6 @@ internal object VideoPlayerEngine {
         }
         clearPlaylist()
         updateNotificationControls()
-        activeToken = token
         val current = get(application)
         val command = _playbackState.value.resolvePlayCommand(media)
         if (command != VideoPlayCommand.NO_OP) {
@@ -431,16 +434,24 @@ internal object VideoPlayerEngine {
     }
 
     /** 释放播放器、渲染画面和媒体会话；旧凭证的请求会被忽略。 */
-    fun release(application: Application, token: VideoPlaybackControlToken? = null) {
+    fun release(
+        application: Application,
+        token: VideoPlaybackControlToken? = null,
+        retainPlaybackHistory: Boolean = false,
+    ) {
         checkMainThread()
         if (token != null && token !== activeToken) return
         latestRequestId++
         stopProgressPolling()
+        if (retainPlaybackHistory) {
+            currentPlayer()?.let { rememberPlaybackOf(_playbackState.value.media, it, captureFrame = false) }
+        } else {
+            savedProgresses.evictAll()
+            pausedFrames.evictAll()
+        }
         renderCoordinator?.clear()
         renderCoordinator = null
         _playbackState.value = _playbackState.value.resetPlaybackSession()
-        savedProgresses.evictAll()
-        pausedFrames.evictAll()
         activeToken = null
         clearPlaylist()
         updateNotificationControls()

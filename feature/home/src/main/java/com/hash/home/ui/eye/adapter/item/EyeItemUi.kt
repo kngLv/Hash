@@ -20,6 +20,12 @@ internal val eyeAvatarOptions = LoadOptions.Builder()
     .clearOnLoadFailed(true)
     .build()
 
+internal val eyeDetailCoverOptions = LoadOptions.Builder()
+    .centerCrop()
+    .roundedRadiusDp(8)
+    .clearOnLoadFailed(true)
+    .build()
+
 /** 组合视频分类、栏目和精选标识，作为卡片的辅助信息。 */
 internal fun EyeVideo.metaText(publisher: String? = null): String = buildList {
     category?.takeIf(String::isNotBlank)?.let { add("#$it") }

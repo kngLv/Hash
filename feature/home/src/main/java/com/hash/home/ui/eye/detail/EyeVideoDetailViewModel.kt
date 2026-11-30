@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hash.home.data.model.EyeReply
 import com.hash.home.data.repository.EyeRepository
 import com.hash.home.ui.eye.model.EyeFeedItem
 import com.hash.home.ui.eye.model.EyeFeedItemMapper
@@ -19,6 +20,11 @@ internal class EyeVideoDetailViewModel : ViewModel() {
     private val mutableRelated = MutableLiveData<RelatedState>(RelatedState.Loading)
     val related: LiveData<RelatedState> = mutableRelated
     private var requestingRelated = false
+
+    private val mutableReplies = MutableLiveData(RepliesState())
+    val replies: LiveData<RepliesState> = mutableReplies
+    private var nextRepliesUrl: String? = null
+    private var repliesLoaded = false
 
     fun load(videoId: Long, preview: EyeVideoDetail?) {
         if (mutableDetail.value == null && preview?.id == videoId) mutableDetail.value = preview
@@ -57,6 +63,43 @@ internal class EyeVideoDetailViewModel : ViewModel() {
             .onEnd { requestingRelated = false }
             .enqueue(viewModelScope)
     }
+
+    fun loadInitialReplies(videoId: Long) {
+        if (!repliesLoaded && mutableReplies.value?.failed != true) loadReplies(videoId)
+    }
+
+    fun loadReplies(videoId: Long) {
+        val current = mutableReplies.value ?: return
+        if (current.loading || (repliesLoaded && nextRepliesUrl == null)) return
+        val requestedUrl = nextRepliesUrl
+        mutableReplies.value = current.copy(loading = true, failed = false)
+        repository.loadVideoReplies(videoId, requestedUrl)
+            .onBody { page ->
+                repliesLoaded = true
+                nextRepliesUrl = page.nextPageUrl?.takeIf { it.isNotBlank() && it != requestedUrl }
+                val replies = page.itemList.orEmpty()
+                    .filter { it.type == "reply" }
+                    .mapNotNull { it.data?.takeIf { reply -> !reply.message.isNullOrBlank() } }
+                mutableReplies.value = RepliesState(
+                    items = (current.items + replies).distinctBy { it.id },
+                    hasMore = nextRepliesUrl != null,
+                )
+            }
+            .onNullData {
+                repliesLoaded = true
+                nextRepliesUrl = null
+                mutableReplies.value = RepliesState(items = current.items)
+            }
+            .onError { mutableReplies.value = current.copy(failed = true) }
+            .enqueue(viewModelScope)
+    }
+
+    data class RepliesState(
+        val items: List<EyeReply> = emptyList(),
+        val loading: Boolean = false,
+        val failed: Boolean = false,
+        val hasMore: Boolean = false,
+    )
 
     sealed interface RelatedState {
         data object Loading : RelatedState
