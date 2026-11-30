@@ -39,3 +39,18 @@ internal fun VideoPlaybackState.resetPlaybackSession(): VideoPlaybackState = cop
     playlistIndex = null,
     playlistSize = 0,
 )
+
+/** 时间线未就绪时保留当前媒体的有效进度，避免续播界面归零。 */
+internal fun VideoPlaybackProgress.withPlayerProgress(
+    positionMs: Long,
+    bufferedPositionMs: Long,
+    durationMs: Long,
+): VideoPlaybackProgress {
+    if (durationMs <= 0L && isAvailable) return this
+    val position = positionMs.coerceAtLeast(0L)
+    return VideoPlaybackProgress(
+        positionMs = position,
+        bufferedPositionMs = bufferedPositionMs.coerceAtLeast(position),
+        durationMs = durationMs.coerceAtLeast(0L),
+    )
+}

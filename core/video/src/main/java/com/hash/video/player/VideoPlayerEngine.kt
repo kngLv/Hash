@@ -467,19 +467,11 @@ internal object VideoPlayerEngine {
 
     /** 发布当前进度并保存续播位置。 */
     private fun publishProgress(player: Player) {
-        if (_playbackState.value.media == null) return
-        val positionMs = player.currentPosition.coerceAtLeast(0L)
-        val bufferedPositionMs = player.bufferedPosition.coerceAtLeast(0L)
-        val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
-        val progress = VideoPlaybackProgress(
-            positionMs = positionMs,
-            bufferedPositionMs = bufferedPositionMs,
-            durationMs = duration,
-        )
-        _playbackState.value = _playbackState.value.copy(progress = progress)
-        _playbackState.value.media?.let { media ->
-            savedProgresses.put(media.cacheKey(), progress)
-        }
+        val state = _playbackState.value
+        val media = state.media ?: return
+        val progress = progressOf(player, state.progress)
+        _playbackState.value = state.copy(progress = progress)
+        savedProgresses.put(media.cacheKey(), progress)
     }
 
     /** 同步播放状态和进度轮询。 */
@@ -720,8 +712,7 @@ internal object VideoPlayerEngine {
      */
     private fun rememberPlaybackOf(media: VideoMedia?, player: ExoPlayer, captureFrame: Boolean) {
         media ?: return
-        val positionMs = player.currentPosition.coerceAtLeast(0L)
-        savedProgresses.put(media.cacheKey(), progressOf(player, positionMs))
+        savedProgresses.put(media.cacheKey(), progressOf(player, _playbackState.value.progress))
         if (captureFrame) {
             renderCoordinator?.captureFrame()?.let { frame ->
                 pausedFrames.put(media.cacheKey(), frame)
@@ -752,12 +743,11 @@ internal object VideoPlayerEngine {
         )
     }
 
-    private fun progressOf(player: Player, positionMs: Long): VideoPlaybackProgress =
-        VideoPlaybackProgress(
-            positionMs = positionMs,
-            bufferedPositionMs = player.bufferedPosition.coerceAtLeast(positionMs),
-            durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0L }
-                ?: _playbackState.value.progress.durationMs,
+    private fun progressOf(player: Player, previous: VideoPlaybackProgress): VideoPlaybackProgress =
+        previous.withPlayerProgress(
+            positionMs = player.currentPosition,
+            bufferedPositionMs = player.bufferedPosition,
+            durationMs = player.duration,
         )
 
     private fun VideoMedia.cacheKey(): String = VideoCacheKeyFactory.create(this)

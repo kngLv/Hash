@@ -12,6 +12,18 @@ class VideoPlaybackStateTransitionsTest {
     private val media = VideoMedia("video-1", "https://example.com/1.mp4")
 
     @Test
+    fun `续播时应保留有效进度直到播放器返回时长`() {
+        val saved = VideoPlaybackProgress(positionMs = 4_000L, durationMs = 12_000L)
+
+        assertEquals(saved, saved.withPlayerProgress(0L, 0L, -1L))
+        assertEquals(
+            VideoPlaybackProgress(positionMs = 4_500L, bufferedPositionMs = 6_000L, durationMs = 12_000L),
+            saved.withPlayerProgress(4_500L, 6_000L, 12_000L),
+        )
+        assertEquals(0L, saved.withPlayerProgress(0L, 0L, 12_000L).positionMs)
+    }
+
+    @Test
     fun `替换媒体状态应一次设置媒体状态进度和队列信息`() {
         val nextMedia = VideoMedia("video-2", "https://example.com/2.mp4")
         val state = VideoPlaybackState(
