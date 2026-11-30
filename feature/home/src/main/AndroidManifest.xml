@@ -3,6 +3,9 @@
 
     <application>
         <activity
+            android:name=".ui.eye.detail.EyeVideoDetailActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.featured.detail.NewsDetailActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:launchMode="singleTop"

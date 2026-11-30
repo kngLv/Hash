@@ -27,6 +27,14 @@ class EyeRepository(
         }
     }
 
+    fun loadVideoDetail(videoId: Long) = requestRaw {
+        eyeApi.videoDetail(videoId, udidProvider())
+    }
+
+    fun loadRelatedVideos(videoId: Long) = requestRaw {
+        eyeApi.relatedVideos(videoId, udidProvider())
+    }
+
     private fun String.toSecureEyeUrl(): String =
         replaceFirst("http://baobab.kaiyanapp.com", EyeApi.BASE_URL)
 }

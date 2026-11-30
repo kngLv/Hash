@@ -13,5 +13,10 @@
     <string name="news_detail_video">新闻视频</string>
     <string name="news_detail_play_video">播放视频</string>
     <string name="news_detail_video_unavailable">暂无法打开该视频</string>
+    <string name="eye_video_detail">视频详情</string>
+    <string name="eye_related_title">相关推荐</string>
+    <string name="eye_related_loading">正在加载相关推荐…</string>
+    <string name="eye_related_empty">暂无相关推荐</string>
+    <string name="eye_related_retry">推荐加载失败，点击重试</string>
 </resources>
 

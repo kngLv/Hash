@@ -15,13 +15,17 @@ import com.hash.common.utils.image.ImageLoader
 import com.hash.home.databinding.ItemEyeEditorCollectionBinding
 import com.hash.home.databinding.ItemEyeEditorVideoBinding
 import com.hash.home.ui.eye.model.EyeFeedItem
+import com.hash.home.ui.eye.model.EyeVideo
 
 /** 编辑精选集合条目，对应 `squareCardCollection`，内部横向展示关注视频。 */
-class EyeEditorCollectionItem :
+class EyeEditorCollectionItem(
+    private val onVideoClick: (EyeVideo) -> Unit,
+) :
     OnMultiItemAdapterListener<EyeFeedItem, EyeEditorCollectionItem.Holder> {
 
     override fun onCreate(context: Context, parent: ViewGroup, viewType: Int) = Holder(
         ItemEyeEditorCollectionBinding.inflate(LayoutInflater.from(context), parent, false),
+        onVideoClick,
     )
 
     override fun onBind(holder: Holder, position: Int, item: EyeFeedItem?) {
@@ -30,10 +34,14 @@ class EyeEditorCollectionItem :
 
     class Holder(
         private val binding: ItemEyeEditorCollectionBinding,
+        onVideoClick: (EyeVideo) -> Unit,
     ) : RecyclerView.ViewHolder(binding.root) {
         private val videoAdapter = EditorVideoAdapter()
 
         init {
+            videoAdapter.setOnItemClickListener { adapter, _, position ->
+                adapter.getItemOrNull(position)?.video?.let(onVideoClick)
+            }
             binding.videoRecycler.layoutManager =
                 LinearLayoutManager(binding.root.context, LinearLayoutManager.HORIZONTAL, false)
             binding.videoRecycler.adapter = videoAdapter

@@ -13,12 +13,13 @@ import com.hash.home.ui.eye.adapter.item.EyeSectionFooterItem
 import com.hash.home.ui.eye.adapter.item.EyeSectionHeaderItem
 import com.hash.home.ui.eye.adapter.item.EyeVideoSmallItem
 import com.hash.home.ui.eye.model.EyeFeedItem
+import com.hash.home.ui.eye.model.EyeVideo
 
 /** 开眼推荐流的多类型 Adapter。使用 Diff 仅刷新实际变化的条目。 */
-class EyeRecommendAdapter :
+class EyeRecommendAdapter(onEditorVideoClick: (EyeVideo) -> Unit = {}) :
     BaseQuickAdapter<EyeFeedItem, RecyclerView.ViewHolder>(config = ASYNC_DIFF_CONFIG) {
 
-    private val editorCollectionItem = EyeEditorCollectionItem()
+    private val editorCollectionItem = EyeEditorCollectionItem(onEditorVideoClick)
     private val sectionHeaderItem = EyeSectionHeaderItem()
     private val followVideoItem = EyeFollowVideoItem()
     private val videoSmallItem = EyeVideoSmallItem()

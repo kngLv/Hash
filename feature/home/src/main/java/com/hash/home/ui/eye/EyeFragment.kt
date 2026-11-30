@@ -8,7 +8,9 @@ import com.hash.common.ext.showToast
 import com.hash.home.R
 import com.hash.home.databinding.FragmentEyeBinding
 import com.hash.home.ui.eye.adapter.EyeRecommendAdapter
+import com.hash.home.ui.eye.detail.EyeVideoDetailActivity
 import com.hash.home.ui.eye.model.EyeFeedItem
+import com.hash.home.ui.eye.model.EyeVideo
 import com.hash.home.ui.eye.vm.EyeRecommendViewModel
 
 /**
@@ -17,7 +19,7 @@ import com.hash.home.ui.eye.vm.EyeRecommendViewModel
 class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
 
     private val viewModel by viewModels<EyeRecommendViewModel>()
-    private val adapter by lazy { EyeRecommendAdapter() }
+    private val adapter by lazy { EyeRecommendAdapter(::openVideo) }
 
     override fun loadingViewModel() = viewModel
 
@@ -64,6 +66,13 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
     }
 
     override fun listener() {
+        adapter.setOnItemClickListener { adapter, _, position ->
+            when (val item = adapter.getItemOrNull(position)) {
+                is EyeFeedItem.FollowVideo -> openVideo(item.video)
+                is EyeFeedItem.VideoSmall -> openVideo(item.video)
+                else -> Unit
+            }
+        }
         adapter.setOnItemLongClickListener { adapter, _, position ->
             adapter.getItemOrNull(position)?.let { item ->
                 "开眼卡片：${item.typeLabel()}".showToast()
@@ -77,6 +86,10 @@ class EyeFragment : BaseBindingFragment<FragmentEyeBinding>() {
         binding.refreshLayout.setOnLoadMoreListener {
             if (!viewModel.loadMore()) binding.refreshLayout.finishLoadMore()
         }
+    }
+
+    private fun openVideo(video: EyeVideo) {
+        startActivity(EyeVideoDetailActivity.createIntent(requireContext(), video))
     }
 
     /** 仅用于当前开眼列表的调试，方便区分服务端下发的异构卡片。 */

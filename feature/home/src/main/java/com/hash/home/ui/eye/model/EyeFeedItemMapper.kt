@@ -62,6 +62,8 @@ object EyeFeedItemMapper {
 
     private fun EyeContent.toVideoOrNull(): EyeVideo? = data.toVideoOrNull()
 
+    fun mapVideo(data: EyePayload): EyeVideo? = data.toVideoOrNull()
+
     private fun EyePayload.toVideoOrNull(): EyeVideo? {
         if (id <= 0L) return null
         return EyeVideo(
