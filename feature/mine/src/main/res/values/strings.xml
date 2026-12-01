@@ -35,4 +35,16 @@
     <string name="mine_settings_logout">退出登录</string>
     <string name="mine_settings_logout_title">退出登录？</string>
     <string name="mine_settings_logout_message">退出后，需要重新登录才能使用账户功能。</string>
+    <string name="mine_crash_logs_title">崩溃日志</string>
+    <string name="mine_crash_logs_empty">暂无崩溃或异常记录</string>
+    <string name="mine_crash_logs_no_stack">暂无堆栈信息</string>
+    <string name="mine_crash_logs_metadata">%1$s · %2$s</string>
+    <string name="mine_crash_java">Java 崩溃</string>
+    <string name="mine_crash_native">原生崩溃</string>
+    <string name="mine_crash_anr">应用无响应</string>
+    <string name="mine_crash_other">其他崩溃</string>
+    <string name="mine_crash_caught">已捕获异常</string>
+    <string name="mine_crash_network">网络异常</string>
+    <string name="mine_debug_gson_exception_triggered">已触发 Gson 解析异常</string>
+    <string name="mine_debug_caught_exception_triggered">已触发主动上报异常</string>
 </resources>

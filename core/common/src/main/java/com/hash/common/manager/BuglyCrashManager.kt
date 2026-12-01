@@ -2,10 +2,14 @@ package com.hash.common.manager
 
 import android.app.Application
 import android.content.Context
+import com.hash.common.IApp
 import com.hash.common.utils.GlobalUtil
+import com.hash.database.entity.CrashLogKind
+import com.hash.database.store.CrashLogStore
 import com.hjq.device.compat.DeviceBrand
 import com.hjq.device.compat.DeviceOs
 import com.tencent.bugly.crashreport.CrashReport
+import com.tencent.bugly.crashreport.CrashReport.CrashHandleCallback
 import com.tencent.bugly.crashreport.CrashReport.UserStrategy
 
 /**
@@ -22,6 +26,26 @@ object BuglyCrashManager {
         strategy.appVersion = "${GlobalUtil.appVersionName}+${GlobalUtil.appVersionCode}"
         strategy.appPackageName = GlobalUtil.appPackage
         strategy.appChannel = channel
+        strategy.crashHandleCallback = object : CrashHandleCallback() {
+            override fun onCrashHandleStart(
+                crashType: Int,
+                errorType: String?,
+                errorMessage: String?,
+                errorStack: String?,
+            ): Map<String, String>? {
+                val kind = when (crashType) {
+                    CRASHTYPE_JAVA_CATCH -> return null
+                    CRASHTYPE_JAVA_CRASH -> CrashLogKind.JAVA_CRASH
+                    CRASHTYPE_NATIVE -> CrashLogKind.NATIVE_CRASH
+                    CRASHTYPE_ANR -> CrashLogKind.ANR
+                    else -> CrashLogKind.OTHER_CRASH
+                }
+                CrashLogStore.recordCrash(
+                    application, kind, errorType.orEmpty(), errorMessage.orEmpty(), errorStack.orEmpty(),
+                )
+                return null
+            }
+        }
         // 设置anr时是否获取系统trace文件，可能造成crash，建议只对少量用户开启
         strategy.isEnableCatchAnrTrace = false
         // 设置是否获取anr过程中的主线程堆栈，可能造成crash，建议只对少量用户开启
@@ -48,6 +72,7 @@ object BuglyCrashManager {
 
     /** 主动上报异常信息 */
     fun postCatchException(throwable: Throwable) {
+        CrashLogStore.recordException(IApp.instant, CrashLogKind.CAUGHT_EXCEPTION, throwable)
         CrashReport.postCatchedException(throwable)
     }
 }

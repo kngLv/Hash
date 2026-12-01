@@ -3,12 +3,8 @@ package com.hash.common.impl
 import com.google.gson.reflect.TypeToken
 import com.google.gson.stream.JsonToken
 import com.hash.common.ext.logE
-import com.hash.database.AppDataBase
-import com.hash.database.entity.GsonFactoryPaseExceptionEntity
-import com.hjq.gson.factory.ParseExceptionCallback
-import com.hash.common.ext.safeLaunchIO
 import com.hash.common.manager.BuglyCrashManager
-import com.hash.umengsdk.UmengClient
+import com.hjq.gson.factory.ParseExceptionCallback
 
 /**
  * Created by KngLv
@@ -48,18 +44,6 @@ class GsonFactoryParseExceptionDefaultImpl(val isDebug: Boolean) : ParseExceptio
         BuglyCrashManager.postCatchException(exception)
         if (isDebug) {
             throw exception
-        } else {
-            val entity = GsonFactoryPaseExceptionEntity()
-            entity.isDebug = isDebug
-            entity.message = message
-            safeLaunchIO {
-                try {
-                    AppDataBase.db.gsonFactoryPaseExceptionDao().insert(entity)
-                } catch (t: Throwable) {
-                    // swallow any exceptions (already handled in safeLaunchIO, but keep guard)
-                    t.printStackTrace()
-                }
-            }
         }
     }
 }

@@ -124,6 +124,14 @@
                     android:drawableStart="@drawable/ic_mine_settings_about"
                     android:text="@string/mine_settings_about" />
 
+                <TextView
+                    android:id="@+id/crash_logs"
+                    style="@style/MineSettingsRow"
+                    android:background="?attr/selectableItemBackground"
+                    android:drawableStart="@drawable/ic_mine_settings_crash_logs"
+                    android:focusable="true"
+                    android:text="@string/mine_crash_logs_title" />
+
                 <Space
                     android:layout_width="match_parent"
                     android:layout_height="0dp"

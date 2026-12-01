@@ -44,6 +44,7 @@ class RouterActivityPath {
 
     object Mine {
         const val SETTINGS = "/mine/settings"
+        const val CRASH_LOGS = "/mine/crash_logs"
     }
 
     object Floorplan {

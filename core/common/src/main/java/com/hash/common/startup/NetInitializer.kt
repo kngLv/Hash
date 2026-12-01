@@ -8,6 +8,8 @@ import com.hash.common.net.NetConstants
 import com.hash.common.net.interceptor.WanCookieInterceptor
 import com.hash.common.shared.storage.UserSessionStore
 import com.hash.common.BuildConfig
+import com.hash.database.entity.CrashLogKind
+import com.hash.database.store.CrashLogStore
 import com.hash.net.LvHttp
 import com.hash.net.error.CodeException
 import com.hash.net.error.ErrorKey
@@ -22,7 +24,8 @@ import com.hash.net.error.ErrorValue
  */
 class NetInitializer : Initializer<Unit> {
     override fun create(context: Context) {
-        LvHttp.Builder(context as Application)
+        val application = context.applicationContext as Application
+        LvHttp.Builder(application)
             .setBaseUrl(NetConstants.BASE_URL)
             //是否开启缓存
             .isCache(false)
@@ -40,6 +43,7 @@ class NetInitializer : Initializer<Unit> {
                 }
             })
             .setErrorDispose(ErrorKey.AllException, ErrorValue {
+                CrashLogStore.recordException(application, CrashLogKind.NETWORK_EXCEPTION, it)
                 it.printStackTrace()
                 "NET:${it.message}".showToast()
             })

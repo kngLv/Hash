@@ -11,11 +11,13 @@ import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import com.alibaba.android.arouter.facade.annotation.Route
 import com.alibaba.android.arouter.launcher.ARouter
+import com.hash.common.IApp
 import com.hash.common.base.fragment.BaseBindingFragment
 import com.hash.common.ui.indicator.IndicatorNavAdapter
 import com.hash.common.ui.helper.ViewPager2Helper
 import com.hash.common.ext.getColor
 import com.hash.common.ext.showToast
+import com.hash.common.manager.BuglyCrashManager
 import com.hash.mine.databinding.FragmentMineBinding
 import com.hash.mine.viewModel.MineViewModel
 import com.hash.common.shared.session.LoginState
@@ -26,6 +28,7 @@ import net.lucode.hackware.magicindicator.buildins.commonnavigator.CommonNavigat
 import com.hash.common.ui.helper.ViewPagerSwipeRefreshHelper
 import com.hash.common.ui.helper.ProfileBgPullScaleHelper
 import com.hash.common.ui.insets.applyTopBarInsets
+import com.hjq.gson.factory.GsonFactory
 import kotlin.math.abs
 
 /**
@@ -93,6 +96,27 @@ class MineFragment : BaseBindingFragment<FragmentMineBinding>() {
         }
         binding.btnScan.setOnClickListener {
             "扫码功能暂未开放".showToast()
+        }
+        if (IApp.isDebug) bindCrashLogTestCards()
+    }
+
+    private fun bindCrashLogTestCards() = with(binding.layoutMineInfo) {
+        cardManageShop.root.setOnClickListener {
+            try {
+                GsonFactory.getSingletonGson().fromJson("""{"id":{}}""", GsonCrashSample::class.java)
+            } catch (_: RuntimeException) {
+                // Gson 回调已上报异常。这里接住 Debug 模式的重新抛出，方便直接查看日志。
+                showToast(R.string.mine_debug_gson_exception_triggered)
+            }
+        }
+        cardManageGroup.root.setOnClickListener {
+            throw IllegalStateException("崩溃日志测试：群聊卡片触发未捕获异常")
+        }
+        cardManageIdea.root.setOnClickListener {
+            BuglyCrashManager.postCatchException(
+                UnsupportedOperationException("崩溃日志测试：创作灵感卡片主动上报异常"),
+            )
+            showToast(R.string.mine_debug_caught_exception_triggered)
         }
     }
 
@@ -220,4 +244,8 @@ class MineFragment : BaseBindingFragment<FragmentMineBinding>() {
         profileBgScaleHelper = null
         super.onDestroyView()
     }
+}
+
+private class GsonCrashSample {
+    val id: Int = 0
 }

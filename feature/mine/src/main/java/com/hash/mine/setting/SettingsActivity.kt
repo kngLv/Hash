@@ -1,4 +1,4 @@
-package com.hash.mine
+package com.hash.mine.setting
 
 import android.content.Context
 import android.view.Gravity
@@ -14,6 +14,7 @@ import com.hash.common.base.activity.BaseBindingActivity
 import com.hash.common.base.dialog.BaseDialog
 import com.hash.common.ui.insets.applyScrollContentInsets
 import com.hash.common.ui.insets.applyTopBarInsets
+import com.hash.mine.R
 import com.hash.mine.data.repository.UserInfoRepository
 import com.hash.mine.databinding.ActivityMineSettingsBinding
 import com.hash.mine.databinding.DialogMineLogoutBinding
@@ -33,6 +34,9 @@ class SettingsActivity : BaseBindingActivity<ActivityMineSettingsBinding>() {
     }
 
     override fun listener() {
+        binding.crashLogs.setOnClickListener {
+            ARouter.getInstance().build(RouterActivityPath.Mine.CRASH_LOGS).navigation(this)
+        }
         binding.login.setOnClickListener {
             ARouter.getInstance().build(RouterActivityPath.Login.LOGIN).navigation(this)
         }
