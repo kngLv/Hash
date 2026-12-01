@@ -1,10 +1,17 @@
 package com.hash.home.ui.eye.detail
 
 import android.app.Activity
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.doOnAttach
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -14,6 +21,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.alibaba.android.arouter.facade.annotation.Route
 import com.alibaba.android.arouter.launcher.ARouter
 import com.google.android.material.appbar.AppBarLayout
+import com.hash.common.R as CommonR
 import com.hash.common.base.activity.BaseBindingActivity
 import com.hash.common.ui.helper.ViewPager2Helper
 import com.hash.common.ui.indicator.IndicatorNavAdapter
@@ -38,6 +46,11 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     private var promotedVideo: EyeVideo? = null
     private var hasAutoPlayed = false
     private var indicatorCallback: ViewPager2.OnPageChangeCallback? = null
+    private var playerOffset = 0
+    private var playerCollapsible = true
+    private val collapsedBackground by lazy { ContextCompat.getColor(this, CommonR.color.background) }
+    private val collapsedBackColor by lazy { ContextCompat.getColor(this, CommonR.color.textTitle) }
+    private val collapsedActionColor by lazy { ContextCompat.getColor(this, CommonR.color.primary) }
 
     override fun layoutId(): Int = R.layout.activity_eye_video_detail
 
@@ -72,13 +85,17 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     override fun listener() {
         binding.collapsedBack.setOnClickListener { finish() }
         binding.resumePlayback.setOnClickListener {
-            binding.playerAppBar.setExpanded(true, false)
+            binding.playerAppBar.setExpanded(true, true)
             binding.videoPlayer.play()
         }
-        binding.playerAppBar.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { appBar, offset ->
-            binding.collapsedPlayback.isVisible =
-                binding.videoPlayer.isVisible && appBar.totalScrollRange > 0 && offset <= -appBar.totalScrollRange
+        binding.playerAppBar.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { _, offset ->
+            playerOffset = offset
+            renderPlayerCollapse()
+            if (offset == 0 && !playerCollapsible) updatePlayerScrollFlags()
         })
+        binding.playerHeader.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            renderPlayerCollapse()
+        }
         binding.promotion.setOnClickListener { promotedVideo?.let(::openRelated) }
     }
 
@@ -135,15 +152,17 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
 
     private fun renderPlayer(detail: EyeVideoDetail?) {
         val media = detail?.toMedia()
-        binding.videoPlayer.isVisible = media != null
+        binding.playerHeader.isVisible = media != null
         if (media != null) {
             binding.videoPlayer.setMedia(media)
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) autoPlayIfReady()
+        } else {
+            renderPlayerCollapse()
         }
     }
 
     private fun autoPlayIfReady() {
-        if (hasAutoPlayed || !binding.videoPlayer.isVisible || isFinishing) return
+        if (hasAutoPlayed || !binding.playerHeader.isVisible || isFinishing) return
         if (!binding.videoPlayer.isAttachedToWindow) {
             binding.videoPlayer.doOnAttach {
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) autoPlayIfReady()
@@ -155,9 +174,16 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     }
 
     private fun setPlayerCollapsible(collapsible: Boolean) {
-        val player = binding.videoPlayer
-        val params = player.layoutParams as AppBarLayout.LayoutParams
-        val flags = if (collapsible) {
+        playerCollapsible = collapsible
+        updatePlayerScrollFlags()
+        if (!collapsible && playerOffset < 0) binding.playerAppBar.setExpanded(true, true)
+    }
+
+    private fun updatePlayerScrollFlags() {
+        val header = binding.playerHeader
+        val params = header.layoutParams as AppBarLayout.LayoutParams
+        // 展开动画需要当前滚动范围，等偏移归零后再锁住播放器。
+        val flags = if (playerCollapsible || playerOffset < 0) {
             AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL or
                 AppBarLayout.LayoutParams.SCROLL_FLAG_EXIT_UNTIL_COLLAPSED or
                 AppBarLayout.LayoutParams.SCROLL_FLAG_SNAP
@@ -166,8 +192,55 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
         }
         if (params.scrollFlags == flags) return
         params.scrollFlags = flags
-        player.layoutParams = params
-        if (!collapsible) binding.playerAppBar.setExpanded(true, false)
+        header.layoutParams = params
+    }
+
+    private fun renderPlayerCollapse() {
+        val header = binding.playerHeader
+        val player = binding.videoPlayer
+        val range = (header.height - header.minimumHeight).coerceAtLeast(0)
+        val distance = if (header.isVisible) (-playerOffset).coerceIn(0, range) else 0
+        val fraction = if (range > 0) distance.toFloat() / range else 0f
+        val scale = if (header.height > 0) 1f - distance.toFloat() / header.height else 1f
+        // 抵消 AppBar 的上移，让播放器以可见区域的顶部中心为基准等比缩小。
+        player.pivotX = player.width / 2f
+        player.pivotY = 0f
+        player.translationY = distance.toFloat()
+        player.scaleX = scale
+        player.scaleY = scale
+
+        val controlsAlpha = (fraction / 0.35f).coerceAtMost(1f)
+        val surfaceAlpha = ((fraction - 0.55f) / 0.45f).coerceIn(0f, 1f)
+        binding.collapsedPlayback.isInvisible = fraction == 0f
+        if (fraction == 0f) return
+
+        val scrim = ColorUtils.setAlphaComponent(Color.BLACK, (controlsAlpha * 96).toInt())
+        binding.collapsedPlayback.setBackgroundColor(
+            ColorUtils.blendARGB(scrim, collapsedBackground, surfaceAlpha),
+        )
+        binding.collapsedBack.alpha = controlsAlpha
+        binding.resumePlayback.alpha = controlsAlpha
+        binding.collapsedDivider.alpha = surfaceAlpha
+        val backColor = ColorUtils.blendARGB(Color.WHITE, collapsedBackColor, surfaceAlpha)
+        if (binding.collapsedBack.imageTintList?.defaultColor != backColor) {
+            binding.collapsedBack.imageTintList = ColorStateList.valueOf(backColor)
+        }
+        val actionColor = ColorUtils.blendARGB(Color.WHITE, collapsedActionColor, surfaceAlpha)
+        if (binding.resumePlayback.currentTextColor != actionColor) {
+            binding.resumePlayback.setTextColor(actionColor)
+            TextViewCompat.setCompoundDrawableTintList(
+                binding.resumePlayback,
+                ColorStateList.valueOf(actionColor),
+            )
+        }
+        val controlsReady = controlsAlpha >= 0.5f
+        binding.collapsedBack.isEnabled = controlsReady
+        binding.resumePlayback.isEnabled = controlsReady
+        binding.collapsedPlayback.importantForAccessibility = if (controlsReady) {
+            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        } else {
+            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
     }
 
     internal fun openRelated(video: EyeVideo) {

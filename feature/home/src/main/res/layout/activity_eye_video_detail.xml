@@ -23,12 +23,21 @@
                 android:background="@color/background"
                 app:elevation="0dp">
 
-                <com.hash.video.ui.player.EmbeddedVideoPlayerView
-                    android:id="@+id/video_player"
+                <FrameLayout
+                    android:id="@+id/player_header"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@android:color/black"
                     android:minHeight="@dimen/eye_collapsed_playback_height"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
+
+                    <com.hash.video.ui.player.EmbeddedVideoPlayerView
+                        android:id="@+id/video_player"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                </FrameLayout>
 
                 <LinearLayout
                     android:id="@+id/promotion"
@@ -105,8 +114,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/eye_collapsed_playback_height"
                 android:layout_gravity="top"
-                android:background="@color/background"
-                android:visibility="gone">
+                android:importantForAccessibility="noHideDescendants"
+                android:visibility="invisible">
 
                 <ImageButton
                     android:id="@+id/collapsed_back"
@@ -127,17 +136,18 @@
                     android:layout_gravity="center"
                     android:background="?attr/selectableItemBackground"
                     android:drawablePadding="8dp"
+                    android:drawableStart="@drawable/ic_eye_detail_play"
+                    android:drawableTint="@color/primary"
                     android:gravity="center"
                     android:paddingHorizontal="16dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/eye_resume_playback"
                     android:textAllCaps="false"
                     android:textColor="@color/primary"
-                    android:textSize="16sp"
-                    app:drawableStartCompat="@drawable/ic_eye_detail_play"
-                    app:drawableTint="@color/primary" />
+                    android:textSize="16sp" />
 
                 <View
+                    android:id="@+id/collapsed_divider"
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_gravity="bottom"
