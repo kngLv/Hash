@@ -2,14 +2,19 @@ package com.hash.video.ui.panel
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.isVisible
 import com.hash.video.R
@@ -17,7 +22,6 @@ import com.hash.video.api.VideoPlaybackState
 import com.hash.video.api.VideoPlaybackStatus
 import com.hash.video.api.isLoading
 import com.hash.video.ui.bottombar.EyeDetailVideoBottomBar
-import com.hash.video.ui.gesture.VideoGestureConfig
 import com.hash.video.ui.gesture.VideoGestureEvent
 import com.hash.video.ui.gesture.VideoGesturePhase
 import com.hash.video.ui.interaction.VideoInteractionIntent
@@ -29,11 +33,11 @@ class EyeDetailVideoControlPanel internal constructor(
     context: Context,
     progressColor: Int,
 ) : AbstractVideoControlPanel(context) {
-    /** 左侧竖滑的位移和阶段。 */
-    var onBrightnessGesture: ((Float, VideoGesturePhase) -> Unit)? = null
+    /** 左侧竖滑的位移和阶段，回调返回调节后的亮度比例。 */
+    var onBrightnessGesture: ((Float, VideoGesturePhase) -> Float?)? = null
 
-    /** 右侧竖滑的位移和阶段。 */
-    var onVolumeGesture: ((Float, VideoGesturePhase) -> Unit)? = null
+    /** 右侧竖滑的位移和阶段，回调返回调节后的音量比例。 */
+    var onVolumeGesture: ((Float, VideoGesturePhase) -> Float?)? = null
 
     private val loadingView = ProgressBar(context).apply {
         id = R.id.video_loading
@@ -62,6 +66,14 @@ class EyeDetailVideoControlPanel internal constructor(
     }
     private val bottomBar = EyeDetailVideoBottomBar(context, progressColor).apply { visibility = GONE }
     private val hideControls = Runnable { bottomBar.isVisible = false }
+    private val adjustment = LayoutInflater.from(context)
+        .inflate(R.layout.view_eye_detail_video_adjustment, this, false)
+    private val adjustmentIcon = adjustment.findViewById<ImageView>(R.id.video_adjustment_icon)
+    private val adjustmentLabel = adjustment.findViewById<TextView>(R.id.video_adjustment_label)
+    private val adjustmentValue = adjustment.findViewById<TextView>(R.id.video_adjustment_value)
+    private val adjustmentProgress = adjustment.findViewById<ProgressBar>(R.id.video_adjustment_progress)
+    private val hideAdjustment = Runnable { adjustment.isVisible = false }
+    @DrawableRes private var currentAdjustmentIcon = 0
 
     init {
         addView(loadingView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
@@ -73,6 +85,8 @@ class EyeDetailVideoControlPanel internal constructor(
                 bottomMargin = dp(PROGRESS_LINE_HEIGHT_DP)
             },
         )
+        adjustmentProgress.progressTintList = ColorStateList.valueOf(progressColor)
+        addView(adjustment)
         errorMessageView.setOnClickListener { dispatchIntent(VideoInteractionIntent.TogglePlayback) }
         bottomBar.setListener(object : EyeDetailVideoBottomBar.Listener {
             override fun onTogglePlayback() {
@@ -124,17 +138,52 @@ class EyeDetailVideoControlPanel internal constructor(
                 bottomBar.cancelSeekPreview()
                 scheduleControlsHide()
             }
-            is VideoGestureEvent.BrightnessAdjustment -> onBrightnessGesture?.invoke(event.delta, event.phase)
-            is VideoGestureEvent.VolumeAdjustment -> onVolumeGesture?.invoke(event.delta, event.phase)
+            is VideoGestureEvent.BrightnessAdjustment -> renderAdjustment(
+                R.drawable.ic_eye_detail_adjustment_brightness,
+                R.string.video_adjustment_brightness,
+                event.phase,
+                onBrightnessGesture?.invoke(event.delta, event.phase),
+            )
+            is VideoGestureEvent.VolumeAdjustment -> renderAdjustment(
+                R.drawable.ic_eye_detail_adjustment_volume,
+                R.string.video_adjustment_volume,
+                event.phase,
+                onVolumeGesture?.invoke(event.delta, event.phase),
+            )
             else -> Unit
         }
     }
 
     override fun onDetachedFromWindow() {
+        removeCallbacks(hideAdjustment)
+        hideAdjustment.run()
         removeCallbacks(hideControls)
         hideControls.run()
         (loadingView.indeterminateDrawable as? Animatable)?.stop()
         super.onDetachedFromWindow()
+    }
+
+    private fun renderAdjustment(
+        @DrawableRes icon: Int,
+        @StringRes label: Int,
+        phase: VideoGesturePhase,
+        level: Float?,
+    ) {
+        removeCallbacks(hideAdjustment)
+        if (phase == VideoGesturePhase.CANCEL || level == null) {
+            hideAdjustment.run()
+            return
+        }
+        val percent = (level.coerceIn(0f, 1f) * 100).roundToInt()
+        if (currentAdjustmentIcon != icon) {
+            currentAdjustmentIcon = icon
+            adjustmentIcon.setImageResource(icon)
+            adjustmentLabel.setText(label)
+        }
+        adjustmentValue.text = context.getString(R.string.video_adjustment_percent, percent)
+        adjustmentProgress.progress = percent
+        adjustment.isVisible = true
+        if (phase == VideoGesturePhase.END) postDelayed(hideAdjustment, ADJUSTMENT_HIDE_DELAY_MS)
     }
 
     private fun scheduleControlsHide() {
@@ -148,5 +197,6 @@ class EyeDetailVideoControlPanel internal constructor(
         const val CONTROL_HEIGHT_DP = 40
         const val PROGRESS_LINE_HEIGHT_DP = 2
         const val CONTROLS_HIDE_DELAY_MS = 4_000L
+        const val ADJUSTMENT_HIDE_DELAY_MS = 600L
     }
 }

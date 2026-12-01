@@ -33,6 +33,7 @@ import com.hash.home.ui.eye.adapter.item.eyeCoverOptions
 import com.hash.home.ui.eye.model.EyeVideo
 import com.hash.router.RouterActivityPath
 import com.hash.video.api.VideoPlaybackStatus
+import com.hash.video.ui.interaction.VideoPlaybackAdjustments
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -83,6 +84,9 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     }
 
     override fun listener() {
+        val playbackAdjustments = VideoPlaybackAdjustments(this)
+        binding.videoPlayer.panel.onBrightnessGesture = playbackAdjustments::adjustBrightness
+        binding.videoPlayer.panel.onVolumeGesture = playbackAdjustments::adjustVolume
         binding.collapsedBack.setOnClickListener { finish() }
         binding.resumePlayback.setOnClickListener {
             binding.playerAppBar.setExpanded(true, true)
