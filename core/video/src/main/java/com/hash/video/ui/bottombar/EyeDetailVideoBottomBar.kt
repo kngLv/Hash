@@ -1,9 +1,9 @@
 package com.hash.video.ui.bottombar
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -12,20 +12,21 @@ import com.hash.video.api.VideoPlaybackState
 import com.hash.video.api.VideoPlaybackStatus
 import com.hash.video.api.isFinished
 import com.hash.video.api.isPlaying
-import com.hash.video.ui.progress.DefaultVideoProgressView
+import com.hash.video.ui.progress.EyeDetailVideoProgressView
 import kotlin.math.roundToInt
 
 /** 开眼详情页的底部操作栏，负责播放按钮、进度与横竖屏入口的布局。 */
-internal class EyeDetailVideoBottomBar(context: Context) : LinearLayout(context) {
+@SuppressLint("ViewConstructor")
+internal class EyeDetailVideoBottomBar(context: Context, progressColor: Int) : LinearLayout(context) {
 
-    private val playbackAction = createIconAction(R.drawable.ic_video_play).apply {
+    private val playbackAction = createIconAction(R.drawable.ic_eye_detail_control_play).apply {
         id = R.id.video_play_toggle
     }
-    private val progressControl = DefaultVideoProgressView(context)
-    private val landscapeAction = createIconAction(R.drawable.ic_video_landscape).apply {
+    private val progressControl = EyeDetailVideoProgressView(context, progressColor)
+    private val landscapeAction = createIconAction(R.drawable.ic_eye_detail_control_landscape).apply {
         contentDescription = context.getString(R.string.video_landscape)
     }
-    private val portraitAction = createIconAction(R.drawable.ic_video_portrait).apply {
+    private val portraitAction = createIconAction(R.drawable.ic_eye_detail_control_portrait).apply {
         contentDescription = context.getString(R.string.video_portrait)
     }
     private var listener: Listener? = null
@@ -34,15 +35,14 @@ internal class EyeDetailVideoBottomBar(context: Context) : LinearLayout(context)
         id = R.id.video_embedded_controls
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = context.dp(CONTROL_HEIGHT_DP)
-        setPadding(context.dp(8), 0, context.dp(8), 0)
-        setBackgroundColor(CONTROL_BACKGROUND_COLOR)
+        setPadding(context.dp(4), 0, context.dp(4), 0)
         addView(playbackAction, actionLayoutParams())
         addView(progressControl, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         addView(landscapeAction, actionLayoutParams())
         addView(portraitAction, actionLayoutParams())
         playbackAction.setOnClickListener { listener?.onTogglePlayback() }
         progressControl.setSeekListener { listener?.onSeek(it) }
+        progressControl.onTrackingChanged = { listener?.onSeekTrackingChanged(it) }
     }
 
     fun setListener(listener: Listener) {
@@ -52,7 +52,9 @@ internal class EyeDetailVideoBottomBar(context: Context) : LinearLayout(context)
     fun render(state: VideoPlaybackState, hasMedia: Boolean) {
         val status = state.status
         playbackAction.visibility = if (hasMedia) VISIBLE else GONE
-        playbackAction.setImageResource(if (status.isPlaying) R.drawable.ic_video_pause else R.drawable.ic_video_play)
+        playbackAction.setImageResource(
+            if (status.isPlaying) R.drawable.ic_eye_detail_control_pause else R.drawable.ic_eye_detail_control_play,
+        )
         playbackAction.contentDescription = context.getString(status.playbackActionDescription())
         progressControl.renderProgress(state.progress)
     }
@@ -74,11 +76,8 @@ internal class EyeDetailVideoBottomBar(context: Context) : LinearLayout(context)
     private fun createIconAction(iconRes: Int): ImageButton = ImageButton(context).apply {
         setImageResource(iconRes)
         imageTintList = ColorStateList.valueOf(Color.WHITE)
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(ACTION_BACKGROUND_COLOR)
-        }
-        val padding = context.dp(10)
+        background = null
+        val padding = context.dp((ACTION_SIZE_DP - ICON_SIZE_DP) / 2)
         setPadding(padding, padding, padding, padding)
         isClickable = true
         isFocusable = true
@@ -89,14 +88,13 @@ internal class EyeDetailVideoBottomBar(context: Context) : LinearLayout(context)
     private fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
 
     private companion object {
-        const val CONTROL_HEIGHT_DP = 56
         const val ACTION_SIZE_DP = 40
-        const val CONTROL_BACKGROUND_COLOR = 0x55000000
-        const val ACTION_BACKGROUND_COLOR = 0x33000000
+        const val ICON_SIZE_DP = 24
     }
 
     interface Listener {
         fun onTogglePlayback()
         fun onSeek(positionMs: Long)
+        fun onSeekTrackingChanged(isTracking: Boolean)
     }
 }

@@ -1,6 +1,7 @@
 package com.hash.video.ui.player
 
 import android.content.Context
+import android.graphics.Color
 import android.util.AttributeSet
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
@@ -31,8 +32,11 @@ class EyeDetailVideoPlayerView @JvmOverloads constructor(
         }
 
     init {
+        val style = context.obtainStyledAttributes(attrs, intArrayOf(android.R.attr.progressTint), defStyleAttr, 0)
+        val progressColor = style.getColor(0, Color.WHITE)
+        style.recycle()
         installControlPanel(
-            panel = EyeDetailVideoControlPanel(context),
+            panel = EyeDetailVideoControlPanel(context, progressColor),
             gestureConfig = VideoGestureConfig(
                 singleTapEnabled = true,
                 doubleTapEnabled = true,
