@@ -8,7 +8,7 @@ import com.hash.video.ui.gesture.VideoGestureConfig
 import com.hash.video.ui.gesture.VideoGestureEvent
 import com.hash.video.ui.panel.AbstractVideoControlPanel
 
-/** 把手势和控制面板的操作统一转成 [VideoInteractionIntent]。 */
+/** 将界面手势交给面板，将播放操作转成 [VideoInteractionIntent]。 */
 @SuppressLint("ViewConstructor")
 internal class VideoInteractionCoordinator(
     context: Context,
@@ -54,7 +54,10 @@ internal class VideoInteractionCoordinator(
                 dispatchIntent(VideoInteractionIntent.SeekTo(event.positionMs))
             }
 
-            else -> panel.onGesture(event)
+            is VideoGestureEvent.SeekPreview,
+            VideoGestureEvent.SeekPreviewCancel,
+            is VideoGestureEvent.VerticalAdjustment,
+                -> panel.onGesture(event)
         }
     }
 }

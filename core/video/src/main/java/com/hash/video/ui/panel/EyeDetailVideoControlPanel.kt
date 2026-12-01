@@ -17,14 +17,24 @@ import com.hash.video.api.VideoPlaybackState
 import com.hash.video.api.VideoPlaybackStatus
 import com.hash.video.api.isLoading
 import com.hash.video.ui.bottombar.EyeDetailVideoBottomBar
+import com.hash.video.ui.gesture.VideoGestureConfig
 import com.hash.video.ui.gesture.VideoGestureEvent
+import com.hash.video.ui.gesture.VideoGesturePhase
 import com.hash.video.ui.interaction.VideoInteractionIntent
 import kotlin.math.roundToInt
 
 /** 开眼详情页的控制面板，负责加载提示、播放操作和底栏布局。 */
 @SuppressLint("ViewConstructor")
-internal class EyeDetailVideoControlPanel(context: Context, progressColor: Int) :
-    AbstractVideoControlPanel(context) {
+class EyeDetailVideoControlPanel internal constructor(
+    context: Context,
+    progressColor: Int,
+) : AbstractVideoControlPanel(context) {
+    /** 左侧竖滑的位移和阶段。 */
+    var onBrightnessGesture: ((Float, VideoGesturePhase) -> Unit)? = null
+
+    /** 右侧竖滑的位移和阶段。 */
+    var onVolumeGesture: ((Float, VideoGesturePhase) -> Unit)? = null
+
     private val loadingView = ProgressBar(context).apply {
         id = R.id.video_loading
         visibility = GONE
@@ -114,6 +124,8 @@ internal class EyeDetailVideoControlPanel(context: Context, progressColor: Int) 
                 bottomBar.cancelSeekPreview()
                 scheduleControlsHide()
             }
+            is VideoGestureEvent.BrightnessAdjustment -> onBrightnessGesture?.invoke(event.delta, event.phase)
+            is VideoGestureEvent.VolumeAdjustment -> onVolumeGesture?.invoke(event.delta, event.phase)
             else -> Unit
         }
     }

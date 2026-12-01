@@ -67,7 +67,7 @@ internal class VideoGestureLayer(
     }
 
     private fun coordinateParentTouchInterception(action: Int, direction: VideoGestureDirection) {
-        // 纵向滑动交给列表，横滑和点击由播放器处理。
+        // 普通竖滑交给详情页，已识别为亮度或音量调节的竖滑由播放器处理。
         val shouldDisallowIntercept = when (action) {
             MotionEvent.ACTION_DOWN,
             MotionEvent.ACTION_MOVE -> direction != VideoGestureDirection.VERTICAL

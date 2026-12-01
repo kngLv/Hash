@@ -23,7 +23,6 @@ internal class VideoGestureDetector(
     private var lastTapTimeMs: Long? = null
     private var lastTapX = 0f
     private var lastTapY = 0f
-    private var latestX = 0f
     private var latestY = 0f
 
     /** 记录本次触摸起点和播放信息，为后续手势计算初始化状态。 */
@@ -37,7 +36,6 @@ internal class VideoGestureDetector(
     ) {
         downX = x
         downY = y
-        latestX = x
         latestY = y
         this.viewWidth = viewWidth
         this.viewHeight = viewHeight
@@ -47,29 +45,27 @@ internal class VideoGestureDetector(
         cancelled = false
     }
 
-    /** 根据移动方向生成播放进度预览事件。 */
+    /** 根据移动方向生成进度预览或竖滑调节事件。 */
     fun onMove(
         x: Float,
         y: Float,
         pointerCount: Int,
         config: VideoGestureConfig
     ): VideoGestureEvent? {
-        if (pointerCount != 1) {
-            cancelled = true
-            return null
-        }
+        if (pointerCount != 1) return cancel(config)
         if (cancelled) return null
 
-        latestX = x
         latestY = y
-        lockDirectionIfNeeded(x, y)
+        lockDirectionIfNeeded(x, y, config)
         return when (direction) {
             VideoGestureDirection.HORIZONTAL -> if (config.seekEnabled && durationMs > 0L) {
                 VideoGestureEvent.SeekPreview(targetPositionMs(x), durationMs)
             } else null
 
-            VideoGestureDirection.VERTICAL -> null
-            VideoGestureDirection.NONE -> null
+            VideoGestureDirection.BRIGHTNESS, VideoGestureDirection.VOLUME ->
+                verticalAdjustment(y, VideoGesturePhase.UPDATE)
+
+            VideoGestureDirection.VERTICAL, VideoGestureDirection.NONE -> null
         }
     }
 
@@ -82,15 +78,22 @@ internal class VideoGestureDetector(
     ): VideoGestureEvent? {
         if (cancelled) return null
 
-        lockDirectionIfNeeded(x, y)
-        if (direction == VideoGestureDirection.HORIZONTAL) {
-            return if (config.seekEnabled && durationMs > 0L) {
+        lockDirectionIfNeeded(x, y, config)
+        when (direction) {
+            VideoGestureDirection.HORIZONTAL -> return if (config.seekEnabled && durationMs > 0L) {
                 VideoGestureEvent.SeekPreviewEnd(targetPositionMs(x))
             } else {
                 null
             }
+
+            VideoGestureDirection.BRIGHTNESS, VideoGestureDirection.VOLUME ->
+                return verticalAdjustment(y, VideoGesturePhase.END).also {
+                    direction = VideoGestureDirection.NONE
+                }
+
+            VideoGestureDirection.VERTICAL -> return null
+            VideoGestureDirection.NONE -> Unit
         }
-        if (direction == VideoGestureDirection.VERTICAL) return null
 
         val previousTapTimeMs = lastTapTimeMs
         val isWithinDoubleTapArea = previousTapTimeMs != null &&
@@ -115,9 +118,10 @@ internal class VideoGestureDetector(
     fun cancel(config: VideoGestureConfig): VideoGestureEvent? {
         val cancelEvent = when (direction) {
             VideoGestureDirection.HORIZONTAL -> VideoGestureEvent.SeekPreviewCancel.takeIf { config.seekEnabled }
-            VideoGestureDirection.VERTICAL -> null
+            VideoGestureDirection.BRIGHTNESS, VideoGestureDirection.VOLUME ->
+                verticalAdjustment(latestY, VideoGesturePhase.CANCEL)
 
-            VideoGestureDirection.NONE -> null
+            VideoGestureDirection.VERTICAL, VideoGestureDirection.NONE -> null
         }
         cancelled = true
         direction = VideoGestureDirection.NONE
@@ -129,15 +133,27 @@ internal class VideoGestureDetector(
     fun currentDirection(): VideoGestureDirection = direction
 
     /** 首次超过触摸阈值时锁定横向或纵向手势方向。 */
-    private fun lockDirectionIfNeeded(x: Float, y: Float) {
+    private fun lockDirectionIfNeeded(x: Float, y: Float, config: VideoGestureConfig) {
         if (direction != VideoGestureDirection.NONE) return
         val deltaX = x - downX
         val deltaY = y - downY
         if (maxOf(abs(deltaX), abs(deltaY)) < touchSlopPx) return
-        direction = if (abs(deltaX) >= abs(deltaY)) {
-            VideoGestureDirection.HORIZONTAL
+        direction = when {
+            abs(deltaX) >= abs(deltaY) -> VideoGestureDirection.HORIZONTAL
+            viewWidth <= 0 || viewHeight <= 0 -> VideoGestureDirection.VERTICAL
+            downX < viewWidth / 2f && config.brightnessEnabled -> VideoGestureDirection.BRIGHTNESS
+            downX >= viewWidth / 2f && config.volumeEnabled -> VideoGestureDirection.VOLUME
+            else -> VideoGestureDirection.VERTICAL
+        }
+        lastTapTimeMs = null
+    }
+
+    private fun verticalAdjustment(y: Float, phase: VideoGesturePhase): VideoGestureEvent.VerticalAdjustment {
+        val delta = ((downY - y) / viewHeight).coerceIn(-1f, 1f)
+        return if (direction == VideoGestureDirection.BRIGHTNESS) {
+            VideoGestureEvent.BrightnessAdjustment(delta, phase)
         } else {
-            VideoGestureDirection.VERTICAL
+            VideoGestureEvent.VolumeAdjustment(delta, phase)
         }
     }
 
@@ -160,4 +176,6 @@ internal enum class VideoGestureDirection {
     NONE,
     HORIZONTAL,
     VERTICAL,
+    BRIGHTNESS,
+    VOLUME,
 }

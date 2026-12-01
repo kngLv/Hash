@@ -20,4 +20,27 @@ sealed interface VideoGestureEvent {
 
     /** 横向拖动被系统或多指触摸取消，界面应放弃尚未提交的跳转预览。 */
     data object SeekPreviewCancel : VideoGestureEvent
+
+    /** 相对触摸起点的调整量，向上为正，范围为 -1 到 1。 */
+    sealed interface VerticalAdjustment : VideoGestureEvent {
+        val delta: Float
+        val phase: VideoGesturePhase
+    }
+
+    data class BrightnessAdjustment(
+        override val delta: Float,
+        override val phase: VideoGesturePhase,
+    ) : VerticalAdjustment
+
+    data class VolumeAdjustment(
+        override val delta: Float,
+        override val phase: VideoGesturePhase,
+    ) : VerticalAdjustment
+}
+
+/** 竖滑事件阶段。 */
+enum class VideoGesturePhase {
+    UPDATE,
+    END,
+    CANCEL,
 }

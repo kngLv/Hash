@@ -81,4 +81,51 @@ class VideoGestureDetectorTest {
         assertEquals(VideoGestureEvent.SeekPreviewCancel, detector.cancel(config))
     }
 
+    @Test
+    fun `左侧竖滑越过中线后仍应分发亮度事件`() {
+        val detector = VideoGestureDetector(touchSlopPx = 8f)
+        val config = VideoGestureConfig(brightnessEnabled = true, volumeEnabled = true)
+        detector.onDown(180f, 100f, 400, 200, 0L, 0L)
+
+        assertEquals(
+            VideoGestureEvent.BrightnessAdjustment(0.25f, VideoGesturePhase.UPDATE),
+            detector.onMove(185f, 50f, 1, config),
+        )
+        assertEquals(VideoGestureDirection.BRIGHTNESS, detector.currentDirection())
+        assertEquals(
+            VideoGestureEvent.BrightnessAdjustment(0.5f, VideoGesturePhase.END),
+            detector.onUp(220f, 0f, 100L, config),
+        )
+        assertNull(detector.cancel(config))
+    }
+
+    @Test
+    fun `右侧竖滑应限制音量位移并通知手势取消`() {
+        val detector = VideoGestureDetector(touchSlopPx = 8f)
+        val config = VideoGestureConfig(volumeEnabled = true)
+        detector.onDown(300f, 100f, 400, 200, 0L, 0L)
+
+        assertEquals(
+            VideoGestureEvent.VolumeAdjustment(-1f, VideoGesturePhase.UPDATE),
+            detector.onMove(300f, 350f, 1, config),
+        )
+        assertEquals(VideoGestureDirection.VOLUME, detector.currentDirection())
+        assertEquals(
+            VideoGestureEvent.VolumeAdjustment(-1f, VideoGesturePhase.CANCEL),
+            detector.cancel(config),
+        )
+        assertNull(detector.onUp(300f, 350f, 100L, config))
+    }
+
+    @Test
+    fun `未开启调节的一侧应继续识别为普通竖滑`() {
+        val detector = VideoGestureDetector(touchSlopPx = 8f)
+        val config = VideoGestureConfig(brightnessEnabled = true)
+        detector.onDown(300f, 100f, 400, 200, 0L, 0L)
+
+        assertNull(detector.onMove(300f, 50f, 1, config))
+        assertEquals(VideoGestureDirection.VERTICAL, detector.currentDirection())
+        assertNull(detector.onUp(300f, 0f, 100L, config))
+    }
+
 }

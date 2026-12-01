@@ -62,6 +62,11 @@ internal class VideoTouchHandler(
                 onGesture(event)
             }
 
+            is VideoGestureEvent.VerticalAdjustment -> {
+                cancelPendingSingleTap()
+                onGesture(event)
+            }
+
             else -> onGesture(event)
         }
     }

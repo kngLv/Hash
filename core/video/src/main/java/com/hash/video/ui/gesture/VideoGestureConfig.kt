@@ -8,4 +8,8 @@ data class VideoGestureConfig(
     val doubleTapEnabled: Boolean = false,
     /** 横滑预览并跳转进度。 */
     val seekEnabled: Boolean = false,
+    /** 左半区竖滑时发送亮度手势事件。 */
+    val brightnessEnabled: Boolean = false,
+    /** 右半区竖滑时发送音量手势事件。 */
+    val volumeEnabled: Boolean = false,
 )

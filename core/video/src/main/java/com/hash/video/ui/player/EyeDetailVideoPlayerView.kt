@@ -23,6 +23,9 @@ class EyeDetailVideoPlayerView @JvmOverloads constructor(
 
     private var hasDisplayedPlaybackFrame = false
 
+    /** 开眼详情页的控制面板。 */
+    val panel: EyeDetailVideoControlPanel
+
     /** 限制竖屏视频在详情页的显示高度，为简介和评论留出空间。 */
     var maxDisplayHeightPx: Int? = null
         set(value) {
@@ -32,15 +35,26 @@ class EyeDetailVideoPlayerView @JvmOverloads constructor(
         }
 
     init {
-        val style = context.obtainStyledAttributes(attrs, intArrayOf(android.R.attr.progressTint), defStyleAttr, 0)
+        val style = context.obtainStyledAttributes(
+            attrs,
+            intArrayOf(android.R.attr.progressTint),
+            defStyleAttr,
+            0
+        )
         val progressColor = style.getColor(0, Color.WHITE)
         style.recycle()
+        panel = EyeDetailVideoControlPanel(
+            context = context,
+            progressColor = progressColor,
+        )
         installControlPanel(
-            panel = EyeDetailVideoControlPanel(context, progressColor),
+            panel,
             gestureConfig = VideoGestureConfig(
                 singleTapEnabled = true,
                 doubleTapEnabled = true,
                 seekEnabled = true,
+                brightnessEnabled = true,
+                volumeEnabled = true,
             ),
         )
     }
