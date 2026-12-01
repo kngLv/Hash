@@ -32,7 +32,7 @@
                     android:visibility="gone"
                     app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
 
-                    <com.hash.video.ui.player.EmbeddedVideoPlayerView
+                    <com.hash.video.ui.player.EyeDetailVideoPlayerView
                         android:id="@+id/video_player"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content" />
