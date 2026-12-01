@@ -4,6 +4,7 @@
     <application>
         <activity
             android:name=".ui.eye.detail.EyeVideoDetailActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"
             android:exported="false" />
         <activity
             android:name=".ui.featured.detail.NewsDetailActivity"

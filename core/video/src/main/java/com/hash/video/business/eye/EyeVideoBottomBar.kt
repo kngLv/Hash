@@ -1,4 +1,4 @@
-package com.hash.video.ui.bottombar
+package com.hash.video.business.eye
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -7,39 +7,31 @@ import android.graphics.Color
 import android.view.Gravity
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.hash.video.R
 import com.hash.video.api.VideoPlaybackState
 import com.hash.video.api.VideoPlaybackStatus
 import com.hash.video.api.isFinished
 import com.hash.video.api.isPlaying
-import com.hash.video.ui.progress.EyeDetailVideoProgressView
 import kotlin.math.roundToInt
 
-/** 开眼详情页的底部操作栏，负责播放按钮、进度与横竖屏入口的布局。 */
+/** 开眼播放器的底栏，统一播放按钮、进度条和附加操作的样式。 */
 @SuppressLint("ViewConstructor")
-internal class EyeDetailVideoBottomBar(context: Context, progressColor: Int) : LinearLayout(context) {
+internal class EyeVideoBottomBar(context: Context, progressColor: Int) : LinearLayout(context) {
 
     private val playbackAction = createIconAction(R.drawable.ic_eye_detail_control_play).apply {
         id = R.id.video_play_toggle
     }
     private val progressControl = EyeDetailVideoProgressView(context, progressColor)
-    private val landscapeAction = createIconAction(R.drawable.ic_eye_detail_control_landscape).apply {
-        contentDescription = context.getString(R.string.video_landscape)
-    }
-    private val portraitAction = createIconAction(R.drawable.ic_eye_detail_control_portrait).apply {
-        contentDescription = context.getString(R.string.video_portrait)
-    }
     private var listener: Listener? = null
 
     init {
-        id = R.id.video_embedded_controls
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(context.dp(4), 0, context.dp(4), 0)
         addView(playbackAction, actionLayoutParams())
         addView(progressControl, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-        addView(landscapeAction, actionLayoutParams())
-        addView(portraitAction, actionLayoutParams())
         playbackAction.setOnClickListener { listener?.onTogglePlayback() }
         progressControl.setSeekListener { listener?.onSeek(it) }
         progressControl.onTrackingChanged = { listener?.onSeekTrackingChanged(it) }
@@ -47,6 +39,14 @@ internal class EyeDetailVideoBottomBar(context: Context, progressColor: Int) : L
 
     fun setListener(listener: Listener) {
         this.listener = listener
+    }
+
+    fun addAction(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
+        val action = createIconAction(icon).apply {
+            contentDescription = context.getString(label)
+            setOnClickListener { onClick() }
+        }
+        addView(action, actionLayoutParams())
     }
 
     fun render(state: VideoPlaybackState, hasMedia: Boolean) {

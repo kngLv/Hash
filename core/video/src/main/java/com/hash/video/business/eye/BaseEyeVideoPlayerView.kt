@@ -1,4 +1,4 @@
-package com.hash.video.ui.player
+package com.hash.video.business.eye
 
 import android.content.Context
 import android.graphics.Color
@@ -11,42 +11,28 @@ import com.hash.video.api.VideoPlaybackStatus
 import com.hash.video.api.isLoading
 import com.hash.video.api.isSameSourceAs
 import com.hash.video.ui.gesture.VideoGestureConfig
-import com.hash.video.ui.panel.EyeDetailVideoControlPanel
+import com.hash.video.ui.player.BaseHashVideoPlayerView
+import com.hash.video.ui.player.VideoDisplaySize
 
-/** 开眼视频详情页使用的播放器，控制面板和手势在这里配置。 */
+/** 开眼播放器共用的封面、暂停帧和手势配置。 */
 @OptIn(UnstableApi::class)
-class EyeDetailVideoPlayerView @JvmOverloads constructor(
+abstract class BaseEyeVideoPlayerView internal constructor(
     context: Context,
-    attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0,
+    attrs: AttributeSet?,
+    defStyleAttr: Int,
 ) : BaseHashVideoPlayerView(context, attrs, defStyleAttr) {
 
     private var hasDisplayedPlaybackFrame = false
 
-    /** 开眼详情页的控制面板。 */
-    val panel: EyeDetailVideoControlPanel
+    abstract val panel: BaseEyeVideoControlPanel
 
-    /** 限制竖屏视频在详情页的显示高度，为简介和评论留出空间。 */
-    var maxDisplayHeightPx: Int? = null
-        set(value) {
-            if (field == value) return
-            field = value
-            refreshDisplaySize()
-        }
+    protected val progressColor: Int = context.obtainStyledAttributes(
+        attrs, intArrayOf(android.R.attr.progressTint), defStyleAttr, 0,
+    ).let { style ->
+        style.getColor(0, Color.WHITE).also { style.recycle() }
+    }
 
-    init {
-        val style = context.obtainStyledAttributes(
-            attrs,
-            intArrayOf(android.R.attr.progressTint),
-            defStyleAttr,
-            0
-        )
-        val progressColor = style.getColor(0, Color.WHITE)
-        style.recycle()
-        panel = EyeDetailVideoControlPanel(
-            context = context,
-            progressColor = progressColor,
-        )
+    protected fun installEyeControlPanel() {
         installControlPanel(
             panel,
             gestureConfig = VideoGestureConfig(
@@ -59,19 +45,13 @@ class EyeDetailVideoPlayerView @JvmOverloads constructor(
         )
     }
 
-    override fun resolveDisplaySize(
-        containerWidth: Int,
-        containerHeight: Int,
-        media: VideoMedia,
-    ): VideoDisplaySize {
-        val size = super.resolveDisplaySize(containerWidth, containerHeight, media)
-        val limit = maxDisplayHeightPx?.takeIf { it > 0 } ?: return size
-        return size.copy(height = size.height.coerceAtMost(limit))
-    }
+    // 内嵌高度在测量时计算，全屏尺寸由覆盖层约束。
+    final override fun applyDisplaySize(size: VideoDisplaySize) = Unit
 
     override fun onMediaChanged(media: VideoMedia) {
         hasDisplayedPlaybackFrame = false
         setPosterCover(media)
+        panel.setTitle(media.title)
     }
 
     override fun onPlaybackStateChanged(state: VideoPlaybackState) {

@@ -1,16 +1,27 @@
 package com.hash.home.ui.eye.detail
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.doOnAttach
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.view.marginTop
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -49,6 +60,10 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     private var indicatorCallback: ViewPager2.OnPageChangeCallback? = null
     private var playerOffset = 0
     private var playerCollapsible = true
+    private var originalRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    private val fullscreenBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closeFullscreen()
+    }
     private val collapsedBackground by lazy { ContextCompat.getColor(this, CommonR.color.background) }
     private val collapsedBackColor by lazy { ContextCompat.getColor(this, CommonR.color.textTitle) }
     private val collapsedActionColor by lazy { ContextCompat.getColor(this, CommonR.color.primary) }
@@ -58,11 +73,31 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     override fun useDarkStatusBarIcons(): Boolean = false
 
     override fun initView() {
-        binding.root.applyTopBarInsets()
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val topInset = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
+            ).top
+            // 用外边距留出状态栏区域，由黑色根布局绘制背景。
+            if (binding.detailContent.marginTop != topInset) {
+                binding.detailContent.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = topInset }
+            }
+            insets
+        }
+        binding.root.doOnAttach { ViewCompat.requestApplyInsets(it) }
         binding.videoPlayer.showNotification = false
-        // 竖屏视频也为简介与评论留出可滚动区域。
-        binding.videoPlayer.maxDisplayHeightPx =
-            (resources.configuration.screenHeightDp * resources.displayMetrics.density * 0.42f).toInt()
+        updateInlinePlayerHeight(resources.configuration)
+        binding.fullscreenVideoPlayer.apply {
+            playbackToken = binding.videoPlayer.playbackToken
+            showNotification = false
+            // 让全屏控件避开系统栏和屏幕缺口，视频画面仍可铺满窗口。
+            ViewCompat.setOnApplyWindowInsetsListener(panel) { view, insets ->
+                val safeArea = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+                )
+                view.updatePadding(safeArea.left, safeArea.top, safeArea.right, safeArea.bottom)
+                insets
+            }
+        }
         val tabs = listOf(getString(R.string.eye_intro_tab), getString(R.string.eye_reply_tab))
         binding.detailIndicator.navigator = CommonNavigator(this).apply {
             isAdjustMode = false
@@ -85,8 +120,19 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
 
     override fun listener() {
         val playbackAdjustments = VideoPlaybackAdjustments(this)
-        binding.videoPlayer.panel.onBrightnessGesture = playbackAdjustments::adjustBrightness
-        binding.videoPlayer.panel.onVolumeGesture = playbackAdjustments::adjustVolume
+        binding.videoPlayer.panel.apply {
+            onBackClick = ::finish
+            onBrightnessGesture = playbackAdjustments::adjustBrightness
+            onVolumeGesture = playbackAdjustments::adjustVolume
+            onLandscapeClick = { showFullscreen(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE) }
+            onPortraitClick = { showFullscreen(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) }
+        }
+        binding.fullscreenVideoPlayer.panel.apply {
+            onBrightnessGesture = playbackAdjustments::adjustBrightness
+            onVolumeGesture = playbackAdjustments::adjustVolume
+            onBackClick = ::closeFullscreen
+        }
+        onBackPressedDispatcher.addCallback(this, fullscreenBackCallback)
         binding.collapsedBack.setOnClickListener { finish() }
         binding.resumePlayback.setOnClickListener {
             binding.playerAppBar.setExpanded(true, true)
@@ -142,6 +188,11 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
         autoPlayIfReady()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateInlinePlayerHeight(newConfig)
+    }
+
     override fun onStop() {
         binding.videoPlayer.pause()
         super.onStop()
@@ -152,6 +203,49 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
         indicatorCallback = null
         binding.videoPlayer.releasePlayback(retainPlaybackHistory = true)
         super.onDestroy()
+    }
+
+    private fun updateInlinePlayerHeight(configuration: Configuration) {
+        // 竖屏视频也为简介与评论留出可滚动区域。
+        binding.videoPlayer.maxDisplayHeightPx =
+            (configuration.screenHeightDp * resources.displayMetrics.density * 0.42f).toInt()
+    }
+
+    private fun showFullscreen(orientation: Int) {
+        if (fullscreenBackCallback.isEnabled) return
+        val media = viewModel.detail.value?.toMedia() ?: return
+        originalRequestedOrientation = requestedOrientation
+        fullscreenBackCallback.isEnabled = true
+        val player = binding.fullscreenVideoPlayer
+        player.setMedia(media)
+        player.isVisible = true
+        // 画面在使用同一个播放凭证的两个 View 之间迁移，保留当前进度和播放状态。
+        if (player.playbackState.value.media == media) {
+            player.attachRender()
+        } else {
+            hasAutoPlayed = true
+            player.play()
+        }
+        binding.detailContent.isInvisible = true
+        WindowCompat.getInsetsController(window, binding.root).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+        requestedOrientation = orientation
+    }
+
+    private fun closeFullscreen() {
+        if (!fullscreenBackCallback.isEnabled) return
+        fullscreenBackCallback.isEnabled = false
+        binding.detailContent.isVisible = true
+        binding.videoPlayer.attachRender()
+        binding.fullscreenVideoPlayer.panel.hideControls()
+        binding.fullscreenVideoPlayer.isVisible = false
+        requestedOrientation = originalRequestedOrientation
+        WindowCompat.getInsetsController(window, binding.root).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+            show(WindowInsetsCompat.Type.systemBars())
+        }
     }
 
     private fun renderPlayer(detail: EyeVideoDetail?) {

@@ -1,15 +1,16 @@
-package com.hash.video.ui.progress
+package com.hash.video.business.eye
 
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import com.hash.video.R
+import com.hash.video.ui.progress.BaseVideoProgressView
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -20,8 +21,22 @@ internal class EyeDetailVideoProgressView(context: Context, progressColor: Int) 
     private var currentDurationMs = 0L
 
     var onTrackingChanged: ((Boolean) -> Unit)? = null
-    private val seekBar = (LayoutInflater.from(context)
-        .inflate(R.layout.view_eye_detail_video_seek, this, false) as SeekBar).apply {
+    private val seekBar = SeekBar(context).apply {
+        id = R.id.video_progress
+        background = null
+        setPaddingRelative(context.dp(4), 0, context.dp(4), 0)
+        progressDrawable = (context.getDrawable(R.drawable.bg_eye_detail_seek_track)?.mutate() as LayerDrawable)
+            .apply {
+                // 细轨道居中绘制，保留整个底栏高度用于拖动。
+                val trackHeight = context.dp(2)
+                for (index in 0 until numberOfLayers) {
+                    setLayerHeight(index, trackHeight)
+                    setLayerGravity(index, Gravity.FILL_HORIZONTAL or Gravity.CENTER_VERTICAL)
+                }
+            }
+        splitTrack = false
+        thumb = context.getDrawable(R.drawable.bg_eye_detail_seek_thumb)
+        thumbOffset = context.dp(3)
         val tint = ColorStateList.valueOf(progressColor)
         progressTintList = tint
         thumbTintList = tint

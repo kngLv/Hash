@@ -8,6 +8,7 @@
         android:background="@android:color/black">
 
         <androidx.coordinatorlayout.widget.CoordinatorLayout
+            android:id="@+id/detail_content"
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:background="@color/background"
@@ -32,7 +33,7 @@
                     android:visibility="gone"
                     app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
 
-                    <com.hash.video.ui.player.EyeDetailVideoPlayerView
+                    <com.hash.video.business.eye.EyeDetailVideoPlayerView
                         android:id="@+id/video_player"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -155,5 +156,16 @@
                     android:background="@color/divider" />
             </FrameLayout>
         </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+        <com.hash.video.business.eye.EyeFullscreenVideoPlayerView
+            android:id="@+id/fullscreen_video_player"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:progressTint="@color/primary"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>
