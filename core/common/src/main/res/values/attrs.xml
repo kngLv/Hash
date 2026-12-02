@@ -15,4 +15,8 @@
         <attr name="actionIconSize" format="dimension" />
         <attr name="actionContentDescription" format="string" />
     </declare-styleable>
+
+    <declare-styleable name="MaxHeightScrollView">
+        <attr name="maxHeightRatio" format="float" />
+    </declare-styleable>
 </resources>

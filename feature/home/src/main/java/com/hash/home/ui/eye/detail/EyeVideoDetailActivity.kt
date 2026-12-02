@@ -60,6 +60,7 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     private var indicatorCallback: ViewPager2.OnPageChangeCallback? = null
     private var playerOffset = 0
     private var playerCollapsible = true
+    private val moreDialog by lazy { EyeVideoMoreDialog(this) }
     private var originalRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private val fullscreenBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = closeFullscreen()
@@ -122,6 +123,7 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
         val playbackAdjustments = VideoPlaybackAdjustments(this)
         binding.videoPlayer.panel.apply {
             onBackClick = ::finish
+            onMoreClick = { moreDialog.show() }
             onBrightnessGesture = playbackAdjustments::adjustBrightness
             onVolumeGesture = playbackAdjustments::adjustVolume
             onLandscapeClick = { showFullscreen(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE) }
@@ -131,6 +133,7 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
             onBrightnessGesture = playbackAdjustments::adjustBrightness
             onVolumeGesture = playbackAdjustments::adjustVolume
             onBackClick = ::closeFullscreen
+            onMoreClick = { moreDialog.show() }
         }
         onBackPressedDispatcher.addCallback(this, fullscreenBackCallback)
         binding.collapsedBack.setOnClickListener { finish() }

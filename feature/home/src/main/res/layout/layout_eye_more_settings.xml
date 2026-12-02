@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_eye_more_settings"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/EyeMoreSettingRow">
+
+        <ImageView
+            style="@style/EyeMoreSettingIcon"
+            android:src="@drawable/ic_eye_more_speed" />
+
+        <TextView
+            style="@style/EyeMoreSettingTitle"
+            android:text="@string/eye_more_speed" />
+
+        <LinearLayout style="@style/EyeMoreChoiceGroup">
+
+            <TextView
+                style="@style/EyeMoreChoice"
+                android:text="@string/eye_more_speed_075" />
+
+            <View style="@style/EyeMoreChoiceDivider" />
+
+            <TextView
+                style="@style/EyeMoreChoiceSelected"
+                android:text="@string/eye_more_speed_100" />
+
+            <View style="@style/EyeMoreChoiceDivider" />
+
+            <TextView
+                style="@style/EyeMoreChoice"
+                android:text="@string/eye_more_speed_125" />
+
+            <View style="@style/EyeMoreChoiceDivider" />
+
+            <TextView
+                style="@style/EyeMoreChoice"
+                android:text="@string/eye_more_speed_150" />
+
+            <View style="@style/EyeMoreChoiceDivider" />
+
+            <TextView
+                style="@style/EyeMoreChoice"
+                android:text="@string/eye_more_speed_200" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <View style="@style/EyeMoreSettingDivider" />
+
+    <LinearLayout style="@style/EyeMoreSettingRow">
+
+        <ImageView
+            style="@style/EyeMoreSettingIcon"
+            android:src="@drawable/ic_eye_more_next" />
+
+        <TextView
+            style="@style/EyeMoreSettingTitleEnd"
+            android:text="@string/eye_more_autoplay" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            style="@style/EyeMoreSwitch"
+            android:checked="true" />
+    </LinearLayout>
+
+    <View style="@style/EyeMoreSettingDivider" />
+
+    <LinearLayout style="@style/EyeMoreSettingRow">
+
+        <ImageView
+            style="@style/EyeMoreSettingIcon"
+            android:src="@drawable/ic_eye_more_repeat" />
+
+        <TextView
+            style="@style/EyeMoreSettingTitle"
+            android:text="@string/eye_more_repeat" />
+
+        <LinearLayout style="@style/EyeMoreChoiceGroup">
+
+            <TextView
+                style="@style/EyeMoreChoice"
+                android:text="@string/eye_more_repeat_one" />
+
+            <View style="@style/EyeMoreChoiceDivider" />
+
+            <TextView
+                style="@style/EyeMoreChoice"
+                android:text="@string/eye_more_repeat_list" />
+
+            <View style="@style/EyeMoreChoiceDivider" />
+
+            <TextView
+                style="@style/EyeMoreChoiceSelected"
+                android:text="@string/eye_more_repeat_off" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <View style="@style/EyeMoreSettingDivider" />
+
+    <LinearLayout style="@style/EyeMoreSettingRow">
+
+        <ImageView
+            style="@style/EyeMoreSettingIcon"
+            android:src="@drawable/ic_eye_more_timer" />
+
+        <TextView
+            style="@style/EyeMoreSettingTitleEnd"
+            android:text="@string/eye_more_timer" />
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_eye_arrow"
+            android:tint="@color/textSecondary" />
+    </LinearLayout>
+
+    <View style="@style/EyeMoreSettingDivider" />
+
+    <LinearLayout style="@style/EyeMoreSettingRow">
+
+        <ImageView
+            style="@style/EyeMoreSettingIcon"
+            android:src="@drawable/ic_eye_more_audio" />
+
+        <TextView
+            style="@style/EyeMoreSettingTitleEnd"
+            android:text="@string/eye_more_background" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            style="@style/EyeMoreSwitch"
+            android:checked="true" />
+    </LinearLayout>
+
+    <View style="@style/EyeMoreSettingDivider" />
+
+    <LinearLayout style="@style/EyeMoreSettingRow">
+
+        <ImageView
+            style="@style/EyeMoreSettingIcon"
+            android:src="@drawable/ic_eye_more_subtitles" />
+
+        <TextView
+            style="@style/EyeMoreSettingTitleEnd"
+            android:text="@string/eye_more_subtitles" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            style="@style/EyeMoreSwitch"
+            android:checked="false" />
+    </LinearLayout>
+
+    <View style="@style/EyeMoreSettingDivider" />
+
+    <LinearLayout style="@style/EyeMoreSettingRow">
+
+        <ImageView
+            style="@style/EyeMoreSettingIcon"
+            android:src="@drawable/ic_eye_more_danmaku" />
+
+        <TextView
+            style="@style/EyeMoreSettingTitleEnd"
+            android:text="@string/eye_more_danmaku" />
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_eye_arrow"
+            android:tint="@color/textSecondary" />
+    </LinearLayout>
+</LinearLayout>

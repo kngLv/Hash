@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layout_marginBottom="18dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreShareIcon"
+                android:backgroundTint="#218853"
+                android:src="@drawable/ic_eye_more_chat" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_wechat" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreShareIcon"
+                android:backgroundTint="#268478"
+                android:src="@drawable/ic_eye_more_aperture" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_moments" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreShareIcon"
+                android:backgroundTint="#247CA9"
+                android:src="@drawable/ic_eye_more_bubble" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_qq" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreShareIcon"
+                android:backgroundTint="#947016"
+                android:src="@drawable/ic_eye_more_star" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_qzone" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreShareIcon"
+                android:backgroundTint="#BD4776"
+                android:src="@drawable/ic_eye_more_activity" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_activity" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreShareIcon"
+                android:backgroundTint="#197C9A"
+                android:src="@drawable/ic_eye_more_mail" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_message" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreQuickIcon"
+                android:src="@drawable/ic_eye_more_hide" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_not_interested" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreQuickIcon"
+                android:src="@drawable/ic_eye_more_later" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_watch_later" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreQuickIcon"
+                android:src="@drawable/ic_eye_detail_download" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_cache" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreQuickIcon"
+                android:src="@drawable/ic_eye_more_window" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_window" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/EyeMoreShortcut">
+
+            <ImageView
+                style="@style/EyeMoreQuickIcon"
+                android:src="@drawable/ic_eye_more_cast" />
+
+            <TextView
+                style="@style/EyeMoreShortcutLabel"
+                android:text="@string/eye_more_cast" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="EyeMoreShortcut">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="EyeMoreShareIcon">
+        <item name="android:layout_width">42dp</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:background">@drawable/bg_eye_more_circle</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:tint">@color/white</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="EyeMoreQuickIcon">
+        <item name="android:layout_width">46dp</item>
+        <item name="android:layout_height">46dp</item>
+        <item name="android:background">@drawable/bg_eye_more_tile</item>
+        <item name="android:padding">11dp</item>
+        <item name="android:tint">@color/textTitle</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="EyeMoreShortcutLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">7dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/textSecondary</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <style name="EyeMoreSettingRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:minHeight">50dp</item>
+        <item name="android:paddingHorizontal">13dp</item>
+        <item name="android:paddingVertical">7dp</item>
+    </style>
+
+    <style name="EyeMoreSettingIcon">
+        <item name="android:layout_width">18dp</item>
+        <item name="android:layout_height">18dp</item>
+        <item name="android:tint">@color/textTitle</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="EyeMoreSettingTitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:layout_marginStart">10dp</item>
+        <item name="android:textColor">@color/textTitle</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="EyeMoreSettingTitleEnd" parent="EyeMoreSettingTitle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <style name="EyeMoreChoiceGroup">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+
+    <style name="EyeMoreChoice">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/textBody</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <style name="EyeMoreChoiceSelected" parent="EyeMoreChoice">
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="EyeMoreChoiceDivider">
+        <item name="android:layout_width">1dp</item>
+        <item name="android:layout_height">13dp</item>
+        <item name="android:background">@color/divider</item>
+    </style>
+
+    <style name="EyeMoreSettingDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginStart">44dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:background">@color/divider</item>
+    </style>
+
+    <style name="EyeMoreSwitch">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:clickable">false</item>
+        <item name="android:enabled">false</item>
+        <item name="android:focusable">false</item>
+        <item name="thumbTint">@color/eye_more_switch_thumb</item>
+        <item name="trackTint">@color/eye_more_switch_track</item>
+    </style>
+</resources>

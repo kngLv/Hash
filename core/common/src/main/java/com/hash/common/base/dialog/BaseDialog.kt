@@ -14,7 +14,6 @@ import androidx.appcompat.app.AppCompatDialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import com.hash.common.R
 import com.hash.common.base.action.ActivityAction
 import com.hash.common.base.action.AnimAction
@@ -44,11 +43,15 @@ open class BaseDialog constructor(
     private var showListeners: MutableList<OnShowListener?>? = null
     private var cancelListeners: MutableList<OnCancelListener?>? = null
     private var dismissListeners: MutableList<OnDismissListener?>? = null
+    private var hostLifecycle: DialogLifecycle? = null
+    private var swipeDismissSheet: SwipeDismissSheet? = null
+    private var canceledOnTouchOutside = true
 
     /**
      * 获取 Dialog 的根布局
      */
     open fun getContentView(): View? {
+        swipeDismissSheet?.let { return it.content }
         val contentView: View? = findViewById(Window.ID_ANDROID_CONTENT)
         if (contentView is ViewGroup && contentView.childCount == 1) {
             return contentView.getChildAt(0)
@@ -70,6 +73,10 @@ open class BaseDialog constructor(
      * 设置 Dialog 高度
      */
     open fun setHeight(height: Int) {
+        swipeDismissSheet?.let {
+            it.setSheetHeight(height)
+            return
+        }
         val window: Window = window ?: return
         val params: WindowManager.LayoutParams? = window.attributes
         params?.height = height
@@ -145,7 +152,87 @@ open class BaseDialog constructor(
         window?.setDimAmount(dimAmount)
     }
 
+    @MainThread
+    override fun show() {
+        val activity = getActivity()
+        if (activity != null && !activity.canShowDialog()) return
+
+        if (activity != null && hostLifecycle == null) {
+            hostLifecycle = DialogLifecycle(activity).also { it.register() }
+        }
+        try {
+            if (!isShowing) swipeDismissSheet?.prepareToShow()
+            super.show()
+        } finally {
+            if (!isShowing) {
+                swipeDismissSheet?.stop()
+                detachHostLifecycle()
+            }
+        }
+    }
+
+    override fun onStop() {
+        try {
+            super.onStop()
+        } finally {
+            swipeDismissSheet?.stop()
+            detachHostLifecycle()
+        }
+    }
+
+    override fun setCancelable(flag: Boolean) {
+        super.setCancelable(flag)
+        swipeDismissSheet?.cancelable = flag
+    }
+
+    override fun setCanceledOnTouchOutside(cancel: Boolean) {
+        super.setCanceledOnTouchOutside(cancel)
+        canceledOnTouchOutside = cancel
+        if (cancel) swipeDismissSheet?.cancelable = true
+    }
+
+    override fun setContentView(view: View) {
+        val sheet = swipeDismissSheet
+        if (sheet != null) {
+            sheet.content = view
+        } else {
+            super.setContentView(view)
+        }
+    }
+
+    private fun enableSwipeToDismiss(height: Int) {
+        val sheet = SwipeDismissSheet(
+            context,
+            height,
+            onOutsideClick = {
+                if (isShowing && swipeDismissSheet?.cancelable == true && canceledOnTouchOutside) cancel()
+            },
+            onHidden = {
+                if (isShowing) {
+                    val animation = getWindowAnimations()
+                    if (animation == AnimAction.ANIM_EMPTY) {
+                        cancel()
+                    } else {
+                        // Sheet 已经滑出窗口，只需清理 Dialog。
+                        setWindowAnimations(AnimAction.ANIM_EMPTY)
+                        try {
+                            cancel()
+                        } finally {
+                            setWindowAnimations(animation)
+                        }
+                    }
+                }
+            },
+        )
+        swipeDismissSheet = sheet
+        super.setContentView(sheet)
+    }
+
     override fun dismiss() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            getHandler().post { dismiss() }
+            return
+        }
         removeCallbacks()
         val focusView: View? = currentFocus
         if (focusView != null) {
@@ -155,6 +242,11 @@ open class BaseDialog constructor(
             )
         }
         super.dismiss()
+    }
+
+    private fun detachHostLifecycle() {
+        hostLifecycle?.unregister()
+        hostLifecycle = null
     }
 
     /**
@@ -374,6 +466,8 @@ open class BaseDialog constructor(
         /** 点击空白是否能够取消  前提是这个对话框可以被取消 */
         private var canceledOnTouchOutside: Boolean = true
 
+        private var swipeToDismissEnabled = false
+
         /** 背景遮盖层开关 */
         private var backgroundDimEnabled: Boolean = true
 
@@ -571,6 +665,13 @@ open class BaseDialog constructor(
             return this as B
         }
 
+        /** 允许底部弹窗随手势下滑关闭，须在创建弹窗前调用。 */
+        fun setSwipeToDismissEnabled(enabled: Boolean): B {
+            check(!isCreated()) { "请在弹窗创建前设置下滑关闭" }
+            swipeToDismissEnabled = enabled
+            return this as B
+        }
+
         /**
          * 设置背景遮盖层开关
          */
@@ -746,9 +847,15 @@ open class BaseDialog constructor(
                 }
             }
 
+            check(!swipeToDismissEnabled || (gravity and Gravity.VERTICAL_GRAVITY_MASK) == Gravity.BOTTOM) {
+                "下滑关闭仅用于底部弹窗"
+            }
+
+            dialog?.swipeDismissSheet?.content = null
             // 创建新的 Dialog 对象
             dialog = createDialog(context, themeId)
             dialog!!.let { dialog ->
+                if (swipeToDismissEnabled) dialog.enableSwipeToDismiss(height)
                 dialog.setContentView(contentView!!)
                 dialog.setCancelable(cancelable)
                 if (cancelable) {
@@ -762,7 +869,7 @@ open class BaseDialog constructor(
                 if (window != null) {
                     val params: WindowManager.LayoutParams = window.attributes
                     params.width = width
-                    params.height = height
+                    params.height = if (swipeToDismissEnabled) WindowManager.LayoutParams.MATCH_PARENT else height
                     params.gravity = gravity
                     params.x = xOffset
                     params.y = yOffset
@@ -786,10 +893,6 @@ open class BaseDialog constructor(
                     }
                 }
 
-                getActivity()?.let { activity ->
-                    // 将 Dialog 的生命周期和 Activity 绑定在一起
-                    DialogLifecycle.with(activity, dialog)
-                }
                 createListener?.onCreate(dialog)
             }
             return dialog!!
@@ -800,7 +903,7 @@ open class BaseDialog constructor(
          */
         open fun show() {
             val activity = getActivity()
-            if (activity == null || activity.isFinishing || activity.isDestroyed) {
+            if (activity == null || !activity.canShowDialog()) {
                 return
             }
             if (!isCreated()) {
@@ -816,10 +919,6 @@ open class BaseDialog constructor(
          * 销毁当前 Dialog
          */
         open fun dismiss() {
-            val activity = getActivity()
-            if (activity == null || activity.isFinishing || activity.isDestroyed) {
-                return
-            }
             dialog?.dismiss()
         }
 
@@ -907,68 +1006,30 @@ open class BaseDialog constructor(
         }
     }
 
-    /**
-     * Dialog 生命周期绑定
-     */
-    private class DialogLifecycle(
-        private var activity: Activity?,
-        private var dialog: BaseDialog?
-    ) :
-        ActivityLifecycleCallbacks, OnShowListener, OnDismissListener {
-
-        companion object {
-
-            fun with(activity: Activity, dialog: BaseDialog?) {
-                DialogLifecycle(activity, dialog)
-            }
-        }
-
-        init {
-            this.dialog?.addOnShowListener(this)
-            this.dialog?.addOnDismissListener(this)
-        }
-
-        /** Dialog 动画样式（避免 Dialog 从后台返回到前台后再次触发动画效果） */
-        private var dialogAnim: Int = 0
+    /** 弹窗显示期间跟随宿主 Activity，关闭时解除监听。 */
+    private inner class DialogLifecycle(private val host: Activity) : ActivityLifecycleCallbacks {
+        private var savedAnimation: Int? = null
+        private val restoreAnimation = Runnable { restoreAnimationStyle() }
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
 
         override fun onActivityStarted(activity: Activity) {}
 
         override fun onActivityResumed(activity: Activity) {
-            if (this.activity !== activity) {
-                return
-            }
+            if (host !== activity || savedAnimation == null) return
 
-            dialog?.let {
-                if (!it.isShowing) {
-                    return
-                }
-
-                // 还原 Dialog 动画样式（这里必须要使用延迟设置，否则还是有一定几率会出现）
-                it.postDelayed({
-                    if (!it.isShowing) {
-                        return@postDelayed
-                    }
-                    it.setWindowAnimations(dialogAnim)
-                }, 100)
-            }
+            // 等宿主窗口恢复可见再还原动画，避免返回前台时重复入场。
+            removeCallbacks(restoreAnimation)
+            postDelayed(restoreAnimation, 100)
         }
 
         override fun onActivityPaused(activity: Activity) {
-            if (this.activity !== activity) {
-                return
-            }
+            if (host !== activity || !isShowing) return
 
-            this.dialog?.let {
-                if (!it.isShowing) {
-                    return
-                }
-
-                // 获取 Dialog 动画样式
-                dialogAnim = it.getWindowAnimations()
-                // 设置 Dialog 无动画效果
-                it.setWindowAnimations(AnimAction.ANIM_EMPTY)
+            removeCallbacks(restoreAnimation)
+            if (savedAnimation == null) {
+                savedAnimation = getWindowAnimations()
+                setWindowAnimations(AnimAction.ANIM_EMPTY)
             }
         }
 
@@ -977,55 +1038,36 @@ open class BaseDialog constructor(
         override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
 
         override fun onActivityDestroyed(activity: Activity) {
-            if (this.activity !== activity) {
-                return
-            }
-            unregisterActivityLifecycleCallbacks()
-            this.activity = null
-            this.dialog?.let {
-                it.removeOnShowListener(this)
-                it.removeOnDismissListener(this)
-                if (it.isShowing) {
-                    it.dismiss()
-                }
-            }
-            this.dialog = null
-        }
-
-        override fun onShow(dialog: BaseDialog?) {
-            this.dialog = dialog
-            registerActivityLifecycleCallbacks()
-        }
-
-        override fun onDismiss(dialog: BaseDialog?) {
-            this.dialog = null
-            unregisterActivityLifecycleCallbacks()
-        }
-
-        /**
-         * 注册 Activity 生命周期监听
-         */
-        private fun registerActivityLifecycleCallbacks() {
-            activity?.let {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    it.registerActivityLifecycleCallbacks(this)
-                } else {
-                    it.application.registerActivityLifecycleCallbacks(this)
-                }
+            if (host !== activity) return
+            try {
+                dismiss()
+            } finally {
+                detachHostLifecycle()
             }
         }
 
-        /**
-         * 反注册 Activity 生命周期监听
-         */
-        private fun unregisterActivityLifecycleCallbacks() {
-            activity?.let {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    it.unregisterActivityLifecycleCallbacks(this)
-                } else {
-                    it.application.unregisterActivityLifecycleCallbacks(this)
-                }
+        fun register() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                host.registerActivityLifecycleCallbacks(this)
+            } else {
+                host.application.registerActivityLifecycleCallbacks(this)
             }
+        }
+
+        fun unregister() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                host.unregisterActivityLifecycleCallbacks(this)
+            } else {
+                host.application.unregisterActivityLifecycleCallbacks(this)
+            }
+            removeCallbacks(restoreAnimation)
+            restoreAnimationStyle()
+        }
+
+        private fun restoreAnimationStyle() {
+            val animation = savedAnimation ?: return
+            savedAnimation = null
+            setWindowAnimations(animation)
         }
     }
 
@@ -1227,4 +1269,13 @@ open class BaseDialog constructor(
          */
         fun onKey(dialog: BaseDialog?, event: KeyEvent?): Boolean
     }
+}
+
+
+private fun Activity.canShowDialog(): Boolean {
+    if (isFinishing || isDestroyed) return false
+    if (this is LifecycleOwner) return lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+    val decor = window?.peekDecorView() ?: return false
+    return decor.isAttachedToWindow && decor.windowVisibility == View.VISIBLE
 }

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eye_more_wechat">微信</string>
+    <string name="eye_more_moments">朋友圈</string>
+    <string name="eye_more_qq">QQ</string>
+    <string name="eye_more_qzone">QQ空间</string>
+    <string name="eye_more_activity">动态</string>
+    <string name="eye_more_message">消息</string>
+    <string name="eye_more_not_interested">不感兴趣</string>
+    <string name="eye_more_watch_later">稍后再看</string>
+    <string name="eye_more_cache">缓存</string>
+    <string name="eye_more_window">小窗播放</string>
+    <string name="eye_more_cast">投屏</string>
+    <string name="eye_more_speed">倍速</string>
+    <string name="eye_more_autoplay">自动连播</string>
+    <string name="eye_more_repeat">循环播放</string>
+    <string name="eye_more_repeat_one">单集循环</string>
+    <string name="eye_more_repeat_list">列表循环</string>
+    <string name="eye_more_repeat_off">不循环</string>
+    <string name="eye_more_timer">定时关闭</string>
+    <string name="eye_more_background">后台听视频</string>
+    <string name="eye_more_subtitles">字幕</string>
+    <string name="eye_more_danmaku">弹幕设置</string>
+    <string name="eye_more_speed_075" translatable="false">0.75</string>
+    <string name="eye_more_speed_100" translatable="false">1.0</string>
+    <string name="eye_more_speed_125" translatable="false">1.25</string>
+    <string name="eye_more_speed_150" translatable="false">1.5</string>
+    <string name="eye_more_speed_200" translatable="false">2.0</string>
+</resources>

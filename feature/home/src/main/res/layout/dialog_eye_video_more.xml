@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_eye_more_sheet"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="32dp"
+        android:layout_height="3dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="9dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_eye_more_handle"
+        android:importantForAccessibility="no" />
+
+    <com.hash.common.ui.scroll.MaxHeightScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:nestedScrollingEnabled="true"
+        android:scrollbars="none"
+        app:maxHeightRatio="0.7">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="16dp">
+
+            <include layout="@layout/layout_eye_more_shortcuts" />
+
+            <include layout="@layout/layout_eye_more_settings" />
+        </LinearLayout>
+    </com.hash.common.ui.scroll.MaxHeightScrollView>
+</LinearLayout>
