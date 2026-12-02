@@ -51,6 +51,12 @@ internal class VideoController(context: Context) {
     fun pause() = VideoPlayerEngine.pause(playbackToken)
 
     @MainThread
+    fun setPlaybackSpeed(speed: Float) = VideoPlayerEngine.setPlaybackSpeed(playbackToken, speed)
+
+    @MainThread
+    fun resetPlaybackSpeed() = VideoPlayerEngine.resetPlaybackSpeed(playbackToken)
+
+    @MainThread
     fun seekTo(positionMs: Long) = VideoPlayerEngine.seekTo(playbackToken, positionMs)
 
     @MainThread
@@ -68,7 +74,7 @@ internal class VideoController(context: Context) {
         VideoPlayerEngine.detachRenderFrom(playbackToken, container)
 
     @MainThread
-    fun hasAttachedRender(): Boolean = VideoPlayerEngine.hasAttachedRender()
+    fun hasAttachedRender(container: ViewGroup? = null): Boolean = VideoPlayerEngine.hasAttachedRender(container)
 
     @MainThread
     internal fun pausedFrameFor(media: VideoMedia): Bitmap? = VideoPlayerEngine.pausedFrameFor(media)

@@ -12,4 +12,6 @@ data class VideoGestureConfig(
     val brightnessEnabled: Boolean = false,
     /** 右半区竖滑时发送音量手势事件。 */
     val volumeEnabled: Boolean = false,
+    /** 长按画面时使用的临时倍速，为空时关闭该手势。 */
+    val longPressSpeed: Float? = null,
 )

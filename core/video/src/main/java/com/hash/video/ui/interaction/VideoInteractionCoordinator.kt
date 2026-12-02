@@ -35,7 +35,11 @@ internal class VideoInteractionCoordinator(
         gestureLayer.gestureConfig = config
     }
 
-    fun release() = gestureLayer.release()
+    fun release(keepLongPressGesture: Boolean = false) = gestureLayer.release(keepLongPressGesture)
+
+    /** 当前触摸是否仍在长按倍速状态。 */
+    val isHoldingSpeedBoost: Boolean
+        get() = gestureLayer.isHoldingSpeedBoost
 
     private fun handleGesture(event: VideoGestureEvent) {
         when (event) {
@@ -54,8 +58,17 @@ internal class VideoInteractionCoordinator(
                 dispatchIntent(VideoInteractionIntent.SeekTo(event.positionMs))
             }
 
-            is VideoGestureEvent.SeekPreview,
-            VideoGestureEvent.SeekPreviewCancel,
+            is VideoGestureEvent.SpeedBoostStart -> {
+                panel.onGesture(event)
+                dispatchIntent(VideoInteractionIntent.SpeedBoostStart(event.speed))
+            }
+
+            VideoGestureEvent.SpeedBoostEnd -> {
+                panel.onGesture(event)
+                dispatchIntent(VideoInteractionIntent.SpeedBoostEnd)
+            }
+
+            is VideoGestureEvent.SeekPreview, VideoGestureEvent.SeekPreviewCancel,
             is VideoGestureEvent.VerticalAdjustment,
                 -> panel.onGesture(event)
         }

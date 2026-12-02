@@ -41,6 +41,7 @@ abstract class BaseEyeVideoPlayerView internal constructor(
                 seekEnabled = true,
                 brightnessEnabled = true,
                 volumeEnabled = true,
+                longPressSpeed = 2f,
             ),
         )
     }

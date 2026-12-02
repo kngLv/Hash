@@ -11,6 +11,12 @@ sealed interface VideoInteractionIntent {
     /** 请求跳转当前 View 绑定媒体的播放位置。 */
     data class SeekTo(val positionMs: Long) : VideoInteractionIntent
 
+    /** 请求临时提高当前视频的播放速度。 */
+    data class SpeedBoostStart(val speed: Float) : VideoInteractionIntent
+
+    /** 松手或取消手势时，请求恢复当前会话的常驻倍速。 */
+    data object SpeedBoostEnd : VideoInteractionIntent
+
     /** 请求从系统悬浮窗返回应用详情页。 */
     data object RestoreFromOverlay : VideoInteractionIntent
 

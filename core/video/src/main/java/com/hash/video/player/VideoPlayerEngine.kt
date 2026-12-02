@@ -52,6 +52,11 @@ internal object VideoPlayerEngine {
      * 仅在页面实际开始播放或接管画面后赋值；页面预先配置队列时不能抢占此控制权。
      */
     private var activeToken: VideoPlaybackControlToken? = null
+        set(value) {
+            if (field === value) return
+            field = value
+            applySessionSpeed()
+        }
 
     /**
      * 仅供后台 MediaSession 上一条、下一条使用的可选队列会话。
@@ -174,8 +179,9 @@ internal object VideoPlayerEngine {
             .setSeekBackIncrementMs(NOTIFICATION_SEEK_INCREMENT_MS)
             .setSeekForwardIncrementMs(NOTIFICATION_SEEK_INCREMENT_MS)
             .build().also {
-                it.addListener(playerListener)
                 player = it
+                applySessionSpeed()
+                it.addListener(playerListener)
             }
     }
 
@@ -312,6 +318,20 @@ internal object VideoPlayerEngine {
         if (token === activeToken) currentPlayer()?.pause()
     }
 
+    /** 设置当前播放会话的倍速；非当前操作凭证的请求会被忽略。 */
+    fun setPlaybackSpeed(token: VideoPlaybackControlToken, speed: Float) {
+        checkMainThread()
+        if (!speed.isFinite() || speed <= 0f || token !== activeToken) return
+        token.playbackSpeed = speed
+        applySessionSpeed()
+    }
+
+    /** 将当前播放会话的倍速重置为正常速度。 */
+    fun resetPlaybackSpeed(token: VideoPlaybackControlToken) = setPlaybackSpeed(token, 1f)
+
+    /** 将当前操作凭证记录的倍速应用到 ExoPlayer。 */
+    private fun applySessionSpeed() = currentPlayer()?.setPlaybackSpeed(activeToken?.playbackSpeed ?: 1f)
+
     /** 仅允许当前操作凭证跳转进度。 */
     fun seekTo(token: VideoPlaybackControlToken, positionMs: Long) {
         checkMainThread()
@@ -399,9 +419,10 @@ internal object VideoPlayerEngine {
         return renderCoordinator?.detachFrom(container) ?: false
     }
 
-    fun hasAttachedRender(): Boolean {
+    fun hasAttachedRender(container: ViewGroup? = null): Boolean {
         checkMainThread()
-        return renderCoordinator?.currentContainer() != null
+        val current = renderCoordinator?.currentContainer() ?: return false
+        return container == null || current === container
     }
 
     /** 创建系统悬浮窗专用操作凭证，并将当前播放器凭证替换为该悬浮窗凭证。 */
@@ -409,6 +430,7 @@ internal object VideoPlayerEngine {
         checkMainThread()
         if (activeToken !== sourceToken) return null
         return VideoPlaybackControlToken().let { overlayToken ->
+            overlayToken.playbackSpeed = sourceToken.playbackSpeed
             activeToken = overlayToken
             playbackQueue?.takeIf { it.token === sourceToken }?.token = overlayToken
             VideoOverlaySession(overlayToken)
@@ -428,6 +450,7 @@ internal object VideoPlayerEngine {
         checkMainThread()
         if (activeToken !== session.token) return false
         renderCoordinator?.detachFrom(overlayContainer)
+        targetToken.playbackSpeed = session.token.playbackSpeed
         activeToken = targetToken
         playbackQueue?.takeIf { it.token === session.token }?.token = targetToken
         return true
@@ -449,10 +472,10 @@ internal object VideoPlayerEngine {
             savedProgresses.evictAll()
             pausedFrames.evictAll()
         }
+        activeToken = null
         renderCoordinator?.clear()
         renderCoordinator = null
         _playbackState.value = _playbackState.value.resetPlaybackSession()
-        activeToken = null
         clearPlaylist()
         updateNotificationControls()
         HashVideoPlaybackService.stopSession(application)

@@ -120,6 +120,53 @@ class VideoTouchHandlerTest {
         assertEquals(VideoGestureDirection.VERTICAL, direction)
     }
 
+    @Test
+    fun `长按后移手不触发滑动且松手或取消只结束一次倍速`() {
+        for (endAction in listOf(VideoTouchHandler.Action.UP, VideoTouchHandler.Action.CANCEL, VideoTouchHandler.Action.POINTER_DOWN)) {
+            val scheduledActions = mutableListOf<Runnable>()
+            val events = mutableListOf<VideoGestureEvent>()
+            val handler = VideoTouchHandler(
+                touchSlopPx = 8f,
+                postDelayed = { action, delay ->
+                    assertEquals(500L, delay)
+                    scheduledActions += action
+                },
+                removeCallbacks = { scheduledActions.remove(it) },
+                onGesture = { events += it },
+            )
+            val config = VideoGestureConfig(singleTapEnabled = true, seekEnabled = true, longPressSpeed = 1.5f)
+            handler.handleTouchEvent(touchEvent(VideoTouchHandler.Action.DOWN, 0L), config, progress())
+            scheduledActions.removeAt(0).run()
+            // 同一宿主更新媒体绑定时，长按继续等到松手或取消。
+            handler.cancel(config, keepLongPressGesture = true)
+            assertEquals(listOf(VideoGestureEvent.SpeedBoostStart(1.5f)), events)
+            handler.handleTouchEvent(touchEvent(VideoTouchHandler.Action.MOVE, 520L, x = 180f), config, progress())
+            handler.handleTouchEvent(touchEvent(endAction, 550L, x = 180f), config, progress())
+            handler.cancel(config)
+
+            assertEquals(listOf(VideoGestureEvent.SpeedBoostStart(1.5f), VideoGestureEvent.SpeedBoostEnd), events)
+            assertTrue(scheduledActions.isEmpty())
+        }
+    }
+
+    @Test
+    fun `抢先横滑取消待执行的长按`() {
+        val scheduledActions = mutableListOf<Runnable>()
+        val events = mutableListOf<VideoGestureEvent>()
+        val handler = VideoTouchHandler(
+            touchSlopPx = 8f,
+            postDelayed = { action, _ -> scheduledActions += action },
+            removeCallbacks = { scheduledActions.remove(it) },
+            onGesture = { events += it },
+        )
+        val config = VideoGestureConfig(seekEnabled = true, longPressSpeed = 2f)
+        handler.handleTouchEvent(touchEvent(VideoTouchHandler.Action.DOWN, 0L), config, progress())
+        handler.handleTouchEvent(touchEvent(VideoTouchHandler.Action.MOVE, 80L, x = 180f), config, progress())
+
+        assertTrue(scheduledActions.isEmpty())
+        assertTrue(events.single() is VideoGestureEvent.SeekPreview)
+    }
+
     private fun newHandler() = VideoTouchHandler(
         touchSlopPx = 8f,
         postDelayed = { _, _ -> Unit },

@@ -20,10 +20,10 @@ internal class VideoGestureLayer(
     private val onGesture: (VideoGestureEvent) -> Unit,
 ) : FrameLayout(context) {
 
-    /** 用于确认单击或双击。 */
+    /** 调度待确认的单击和长按。 */
     private val handler = Handler(Looper.getMainLooper())
 
-    /** 识别单击、双击、横滑和纵滑。 */
+    /** 识别点击、长按和滑动。 */
     private val touchHandler = VideoTouchHandler(
         touchSlopPx = ViewConfiguration.get(context).scaledTouchSlop.toFloat(),
         doubleTapSlopPx = ViewConfiguration.get(context).scaledDoubleTapSlop.toFloat(),
@@ -37,6 +37,11 @@ internal class VideoGestureLayer(
 
     /** 当前播放器的手势开关。 */
     var gestureConfig: VideoGestureConfig = VideoGestureConfig()
+        set(value) {
+            if (field == value) return
+            touchHandler.cancel(field)
+            field = value
+        }
 
     init {
         bindTouchHandler()
@@ -47,11 +52,15 @@ internal class VideoGestureLayer(
         latestProgress = progress
     }
 
-    /** 取消未完成的手势和延迟单击。 */
-    fun release() {
-        touchHandler.cancel(gestureConfig)
+    /** 清理待执行手势；同一宿主切集时可保留已触发的长按。 */
+    fun release(keepLongPressGesture: Boolean = false) {
+        touchHandler.cancel(gestureConfig, keepLongPressGesture)
         handler.removeCallbacksAndMessages(null)
     }
+
+    /** 当前触摸是否仍在长按倍速状态。 */
+    val isHoldingSpeedBoost: Boolean
+        get() = touchHandler.isHoldingSpeedBoostActive
 
     @SuppressLint("ClickableViewAccessibility")
     private fun bindTouchHandler() {

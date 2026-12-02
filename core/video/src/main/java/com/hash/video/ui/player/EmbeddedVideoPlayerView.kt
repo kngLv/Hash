@@ -4,7 +4,9 @@ import android.content.Context
 import android.graphics.Color
 import android.util.AttributeSet
 import androidx.annotation.OptIn
+import androidx.core.content.withStyledAttributes
 import androidx.media3.common.util.UnstableApi
+import com.hash.video.R
 import com.hash.video.api.VideoMedia
 import com.hash.video.api.VideoPlaybackState
 import com.hash.video.api.VideoPlaybackStatus
@@ -47,6 +49,11 @@ open class EmbeddedVideoPlayerView @JvmOverloads constructor(
     private var hasDisplayedPlaybackFrame = false
 
     init {
+        var longPressSpeed: Float? = null
+        context.withStyledAttributes(attrs, R.styleable.EmbeddedVideoPlayerView, defStyleAttr) {
+            longPressSpeed = getFloat(R.styleable.EmbeddedVideoPlayerView_videoLongPressSpeed, 0f)
+                .takeIf { it.isFinite() && it > 0f }
+        }
         setBackgroundColor(Color.BLACK)
         installControlPanel(
             panel = controlPanel,
@@ -54,6 +61,7 @@ open class EmbeddedVideoPlayerView @JvmOverloads constructor(
                 singleTapEnabled = true,
                 doubleTapEnabled = true,
                 seekEnabled = true,
+                longPressSpeed = longPressSpeed,
             ),
         )
     }

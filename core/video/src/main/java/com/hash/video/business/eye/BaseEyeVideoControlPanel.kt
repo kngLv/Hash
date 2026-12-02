@@ -86,6 +86,18 @@ abstract class BaseEyeVideoControlPanel internal constructor(
     /** 居中显示亮度或音量调节结果。 */
     private val adjustment = VideoAdjustmentView(context, progressColor)
 
+    /** 长按倍速期间显示的提示。 */
+    private val speedBoostHint = TextView(context).apply {
+        visibility = GONE
+        setTextColor(Color.WHITE)
+        textSize = 14f
+        background = GradientDrawable().apply {
+            cornerRadius = dp(16).toFloat()
+            setColor(0xAA000000.toInt())
+        }
+        setPadding(dp(14), dp(6), dp(14), dp(6))
+    }
+
     init {
         addView(loadingView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         addView(errorMessageView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
@@ -98,6 +110,7 @@ abstract class BaseEyeVideoControlPanel internal constructor(
         )
         addView(adjustment, LayoutParams(dp(ADJUSTMENT_WIDTH_DP), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         addView(topBar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP))
+        addView(speedBoostHint, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         errorMessageView.setOnClickListener { dispatchIntent(VideoInteractionIntent.TogglePlayback) }
         topBar.setListener(object : EyeVideoTopBar.Listener {
             override fun onBackClick() {
@@ -162,6 +175,11 @@ abstract class BaseEyeVideoControlPanel internal constructor(
 
     override fun onGesture(event: VideoGestureEvent) {
         when (event) {
+            is VideoGestureEvent.SpeedBoostStart -> {
+                speedBoostHint.text = context.getString(R.string.video_temporary_speed, event.speed)
+                speedBoostHint.isVisible = true
+            }
+            VideoGestureEvent.SpeedBoostEnd -> speedBoostHint.isVisible = false
             is VideoGestureEvent.SeekPreview -> {
                 removeCallbacks(hideControlsTask)
                 setControlsVisible(true)

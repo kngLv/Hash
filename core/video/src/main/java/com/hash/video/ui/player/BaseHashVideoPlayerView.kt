@@ -78,6 +78,7 @@ abstract class BaseHashVideoPlayerView @JvmOverloads constructor(
     var playbackToken: VideoPlaybackControlToken
         get() = controller.playbackToken
         set(value) {
+            if (controller.playbackToken !== value) interactionCoordinator?.release()
             controller.playbackToken = value
         }
 
@@ -133,6 +134,9 @@ abstract class BaseHashVideoPlayerView @JvmOverloads constructor(
                 currentPlaybackState.progress.durationMs,
             )
 
+            is VideoInteractionIntent.SpeedBoostStart -> setPlaybackSpeed(intent.speed)
+            VideoInteractionIntent.SpeedBoostEnd -> resetPlaybackSpeed()
+
             // 系统悬浮窗专用意图由 FloatingVideoPlayerView 接管。
             VideoInteractionIntent.RestoreFromOverlay,
             VideoInteractionIntent.CloseOverlay,
@@ -150,6 +154,11 @@ abstract class BaseHashVideoPlayerView @JvmOverloads constructor(
     /** 绑定当前 View 要展示的视频，不会自动开始播放。 */
     fun setMedia(media: VideoMedia) {
         if (this.media == media) return
+        // 队列已经切到目标媒体且画面宿主没变时，只清理与旧媒体相关的手势。
+        // ExoPlayer 自动切集后，同一宿主只更新媒体时不应中断仍按住的长按手势。
+        val keepLongPressGesture = interactionCoordinator?.isHoldingSpeedBoost == true &&
+            media.isSameSourceAs(currentPlaybackState.media) && controller.hasAttachedRender(this)
+        interactionCoordinator?.release(keepLongPressGesture)
         clearTransferredFrame()
         lastRenderedPlaybackState = null
         resolvedDisplaySize = null
@@ -184,6 +193,21 @@ abstract class BaseHashVideoPlayerView @JvmOverloads constructor(
     /** 仅在绑定媒体为当前播放源时暂停。 */
     fun pause() {
         if (currentPlaybackState.isPlayingCurrentMedia(media)) controller.pause()
+    }
+
+    /** 当前播放凭证的常驻倍速。 */
+    val playbackSpeed: Float
+        get() = playbackToken.playbackSpeed
+
+    /** 设置当前播放凭证的倍速；非当前凭证不会影响正在播放的视频。 */
+    fun setPlaybackSpeed(speed: Float) = controller.setPlaybackSpeed(speed)
+
+    /** 将当前播放凭证的倍速恢复为 1.0 倍。 */
+    fun resetPlaybackSpeed() = controller.resetPlaybackSpeed()
+
+    /** 画面宿主交接前取消旧 View 的触摸和延迟任务。 */
+    fun cancelTouchGestures() {
+        interactionCoordinator?.release()
     }
 
     /** 仅在绑定媒体为当前播放源时跳转进度。 */
@@ -289,6 +313,12 @@ abstract class BaseHashVideoPlayerView @JvmOverloads constructor(
         stateCollectionScope = null
         detachRender()
         super.onDetachedFromWindow()
+    }
+
+    /** 窗口失去焦点时取消触摸，避免松手事件未送达。 */
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus) interactionCoordinator?.release()
     }
 
     /* ----------- 播放状态观察相关 ----------- */

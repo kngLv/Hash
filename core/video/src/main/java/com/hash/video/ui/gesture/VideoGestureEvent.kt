@@ -12,6 +12,12 @@ sealed interface VideoGestureEvent {
     /** 用户双击视频画面；基类默认切换播放状态，具体播放器也可追加展示效果。 */
     data object DoubleClick : VideoGestureEvent
 
+    /** 长按达到触发时间，按住期间保持临时倍速。 */
+    data class SpeedBoostStart(val speed: Float) : VideoGestureEvent
+
+    /** 松手或取消长按，恢复之前的速度。 */
+    data object SpeedBoostEnd : VideoGestureEvent
+
     /** 用户横向拖动时的目标播放位置预览，单位为毫秒。 */
     data class SeekPreview(val positionMs: Long, val durationMs: Long) : VideoGestureEvent
 

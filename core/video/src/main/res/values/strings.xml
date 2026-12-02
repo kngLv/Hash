@@ -18,5 +18,6 @@
     <string name="video_float_close">关闭小窗</string>
     <string name="video_adjustment_brightness">亮度</string>
     <string name="video_adjustment_volume">音量</string>
+    <string name="video_temporary_speed">%1$.1f× 倍速播放</string>
     <string name="video_adjustment_percent">%1$d%%</string>
 </resources>

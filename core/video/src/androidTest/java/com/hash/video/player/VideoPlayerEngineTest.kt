@@ -125,4 +125,40 @@ class VideoPlayerEngineTest {
             VideoPlayerEngine.release(application, targetToken)
         }
     }
+
+    @Test
+    fun `常驻倍速在同凭证换集和迁移画面时保留并在新凭证接管时切换`() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val application = instrumentation.targetContext.applicationContext as Application
+        val episodes = VideoPlaybackControlToken()
+        val detail = VideoPlaybackControlToken()
+        val first = VideoMedia("first", "https://example.com/first.mp4")
+        val second = VideoMedia("second", "https://example.com/second.mp4")
+
+        instrumentation.runOnMainSync {
+            VideoPlayerEngine.release(application)
+            try {
+                VideoPlayerEngine.setPlaybackSpeed(episodes, 3f)
+                VideoPlayerEngine.setPlaybackQueue(episodes, listOf(first, second))
+                VideoPlayerEngine.playQueueAt(application, episodes, 0, false, false)
+                val player = VideoPlayerEngine.get(application)
+                assertEquals(3f, player.playbackParameters.speed, 0f)
+
+                VideoPlayerEngine.playQueueAt(application, episodes, 1, false, false)
+                VideoPlayerEngine.attachRenderTo(application, episodes, FrameLayout(application), second)
+                assertEquals(3f, player.playbackParameters.speed, 0f)
+
+                VideoPlayerEngine.play(application, detail, first, false, false)
+                assertEquals(1f, player.playbackParameters.speed, 0f)
+                VideoPlayerEngine.setPlaybackSpeed(episodes, 2f)
+                assertEquals(1f, player.playbackParameters.speed, 0f)
+                VideoPlayerEngine.play(application, episodes, second, false, false)
+                assertEquals(2f, player.playbackParameters.speed, 0f)
+                VideoPlayerEngine.resetPlaybackSpeed(episodes)
+                assertEquals(1f, player.playbackParameters.speed, 0f)
+            } finally {
+                VideoPlayerEngine.release(application)
+            }
+        }
+    }
 }

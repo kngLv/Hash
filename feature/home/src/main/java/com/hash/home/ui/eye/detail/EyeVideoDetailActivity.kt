@@ -217,6 +217,7 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     private fun showFullscreen(orientation: Int) {
         if (fullscreenBackCallback.isEnabled) return
         val media = viewModel.detail.value?.toMedia() ?: return
+        binding.videoPlayer.cancelTouchGestures()
         originalRequestedOrientation = requestedOrientation
         fullscreenBackCallback.isEnabled = true
         val player = binding.fullscreenVideoPlayer
@@ -239,6 +240,7 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
 
     private fun closeFullscreen() {
         if (!fullscreenBackCallback.isEnabled) return
+        binding.fullscreenVideoPlayer.cancelTouchGestures()
         fullscreenBackCallback.isEnabled = false
         binding.detailContent.isVisible = true
         binding.videoPlayer.attachRender()
