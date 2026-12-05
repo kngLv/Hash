@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.util.TypedValue
 import android.view.View
 import android.widget.PopupMenu
+import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.app.AlertDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
@@ -36,6 +37,8 @@ import com.hash.home.ui.featured.detail.adapter.NewsDetailPageItemFactory
 import com.hash.home.ui.featured.detail.vm.NewsDetailViewModel
 import com.hash.common.ui.toolbar.HashToolbar.TitleGravity
 import com.hash.common.shared.storage.MMKVConst
+import com.hash.common.shared.favorite.FavoriteNewsSnapshot
+import com.hash.common.shared.favorite.FavoriteStore
 import com.hash.router.RouterActivityPath
 import com.hash.video.api.VideoMedia
 import com.hash.video.api.VideoOverlayResult
@@ -86,6 +89,7 @@ open class NewsDetailActivity : BaseBindingActivity<ActivityNewsDetailBinding>()
     private var detailRenderRequestId = 0L
     /** 当前详情与悬浮窗播放内容相同，待列表提交后将画面交回页面。 */
     private var shouldRestoreOverlay = false
+    private lateinit var favoriteAction: AppCompatTextView
     private val videoPresentationBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = closeVideoPresentation()
     }
@@ -122,6 +126,8 @@ open class NewsDetailActivity : BaseBindingActivity<ActivityNewsDetailBinding>()
             )
         }
         toolbar.addAction(listenAction)
+        favoriteAction = toolbar.createTextAction("收藏", onClick = View.OnClickListener { toggleFavorite() })
+        toolbar.addAction(favoriteAction)
         toolbar.addAction(toolbar.createIconAction(
             R.drawable.ic_news_detail_more,
             getString(R.string.news_detail_more),
@@ -178,6 +184,7 @@ open class NewsDetailActivity : BaseBindingActivity<ActivityNewsDetailBinding>()
     }
 
     private fun renderDetail(detail: NewsDetailBean) = with(binding) {
+        renderFavorite()
         contentRecycler.visibility = View.VISIBLE
         emptyView.visibility = View.GONE
         val pageItems = transformPageItems(NewsDetailPageItemFactory.create(
@@ -216,6 +223,26 @@ open class NewsDetailActivity : BaseBindingActivity<ActivityNewsDetailBinding>()
                 }
             }
         }
+    }
+
+    private fun toggleFavorite() {
+        if (newsId.isBlank()) return
+        if (FavoriteStore.getNews().any { it.newsId == newsId }) {
+            FavoriteStore.removeNews(newsId)
+        } else {
+            FavoriteStore.saveNews(
+                FavoriteNewsSnapshot(
+                    newsId = newsId, title = newsTitle, source = newsSource,
+                    postTime = intent.getStringExtra(EXTRA_POST_TIME).orEmpty(),
+                ),
+            )
+        }
+        renderFavorite()
+    }
+
+    private fun renderFavorite() {
+        if (!::favoriteAction.isInitialized) return
+        favoriteAction.text = if (FavoriteStore.getNews().any { it.newsId == newsId }) "已收藏" else "收藏"
     }
 
     /** 右上角更多菜单；始终保留手动开启小窗的入口。 */

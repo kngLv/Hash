@@ -1,11 +1,14 @@
 package com.hash.home.ui.eye.detail
 
 import android.app.Activity
+import android.app.PendingIntent
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
@@ -34,6 +37,7 @@ import com.alibaba.android.arouter.launcher.ARouter
 import com.google.android.material.appbar.AppBarLayout
 import com.hash.common.R as CommonR
 import com.hash.common.base.activity.BaseBindingActivity
+import com.hash.common.ext.showToast
 import com.hash.common.ui.helper.ViewPager2Helper
 import com.hash.common.ui.indicator.IndicatorNavAdapter
 import com.hash.common.ui.insets.applyTopBarInsets
@@ -44,6 +48,8 @@ import com.hash.home.ui.eye.adapter.item.eyeCoverOptions
 import com.hash.home.ui.eye.model.EyeVideo
 import com.hash.router.RouterActivityPath
 import com.hash.video.api.VideoPlaybackStatus
+import com.hash.video.api.VideoOverlayResult
+import com.hash.video.api.VideoSystemOverlay
 import com.hash.video.ui.interaction.VideoPlaybackAdjustments
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -60,7 +66,9 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     private var indicatorCallback: ViewPager2.OnPageChangeCallback? = null
     private var playerOffset = 0
     private var playerCollapsible = true
-    private val moreDialog by lazy { EyeVideoMoreDialog(this) }
+    /** 当前页面是否应接管同一开眼视频的系统悬浮窗播放。 */
+    private var shouldRestoreOverlay = false
+    private val moreDialog by lazy { EyeVideoMoreDialog(this, ::startOverlayPlayback) }
     private var originalRequestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private val fullscreenBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = closeFullscreen()
@@ -74,6 +82,7 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
     override fun useDarkStatusBarIcons(): Boolean = false
 
     override fun initView() {
+        resolveOverlayForDetail()
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val topInset = insets.getInsets(
                 WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
@@ -258,6 +267,7 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
         binding.playerHeader.isVisible = media != null
         if (media != null) {
             binding.videoPlayer.setMedia(media)
+            if (shouldRestoreOverlay && restoreOverlayIfMatches()) shouldRestoreOverlay = false
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) autoPlayIfReady()
         } else {
             renderPlayerCollapse()
@@ -275,6 +285,41 @@ class EyeVideoDetailActivity : BaseBindingActivity<ActivityEyeVideoDetailBinding
         hasAutoPlayed = true
         binding.videoPlayer.play()
     }
+
+    private fun startOverlayPlayback() {
+        moreDialog.dismiss()
+        when (VideoSystemOverlay.enter(this, binding.videoPlayer.playbackToken, createOverlayReturnIntent())) {
+            VideoOverlayResult.SHOWN -> finish()
+            VideoOverlayResult.ALREADY_SHOWN -> Unit
+            VideoOverlayResult.PERMISSION_REQUIRED -> startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+            else -> getString(R.string.news_detail_float_unavailable).showToast()
+        }
+    }
+
+    /**
+     * 打开详情时只接管同一视频的小窗；其他详情留下的悬浮播放必须立即关闭，避免错误续播。
+     * 真正的画面移交在播放器已有目标媒体后执行，确保渲染容器已准备好。
+     */
+    private fun resolveOverlayForDetail() {
+        shouldRestoreOverlay = false
+        val overlayMedia = VideoSystemOverlay.currentMediaOrNull() ?: return
+        shouldRestoreOverlay = overlayMedia.contentKey == "eye:$videoId"
+        if (!shouldRestoreOverlay) VideoSystemOverlay.close()
+    }
+
+    private fun restoreOverlayIfMatches(): Boolean =
+        VideoSystemOverlay.restoreIfMatches(binding.videoPlayer.playbackToken) {
+            it.contentKey == "eye:$videoId"
+        }
+
+    private fun createOverlayReturnIntent(): PendingIntent = PendingIntent.getActivity(
+        this,
+        videoId.hashCode(),
+        Intent(this, EyeVideoDetailActivity::class.java)
+            .putExtra(EXTRA_VIDEO_ID, videoId)
+            .putExtra(EXTRA_VIDEO_PREVIEW, intent.getBundleExtra(EXTRA_VIDEO_PREVIEW)),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     private fun setPlayerCollapsible(collapsible: Boolean) {
         playerCollapsible = collapsible

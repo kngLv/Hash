@@ -20,6 +20,7 @@ import com.hash.common.ext.showToast
 import com.hash.common.manager.BuglyCrashManager
 import com.hash.mine.databinding.FragmentMineBinding
 import com.hash.mine.viewModel.MineViewModel
+import com.hash.mine.favorite.FavoriteFragment
 import com.hash.common.shared.session.LoginState
 import com.hash.router.RouterActivityPath
 import com.hash.router.RouterFragmentPath
@@ -134,7 +135,7 @@ class MineFragment : BaseBindingFragment<FragmentMineBinding>() {
             object : FragmentStateAdapter(childFragmentManager, lifecycle) {
                 override fun getItemCount(): Int = tabs.size
                 override fun createFragment(position: Int): Fragment {
-                    return NoteFragment()
+                    return if (tabs[position] == "收藏") FavoriteFragment() else NoteFragment()
                 }
             }
     }

@@ -124,7 +124,9 @@
                 android:text="@string/eye_more_cache" />
         </LinearLayout>
 
-        <LinearLayout style="@style/EyeMoreShortcut">
+        <LinearLayout
+            android:id="@+id/eye_more_window"
+            style="@style/EyeMoreShortcut">
 
             <ImageView
                 style="@style/EyeMoreQuickIcon"

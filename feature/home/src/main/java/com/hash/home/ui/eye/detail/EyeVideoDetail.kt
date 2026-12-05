@@ -31,6 +31,7 @@ internal data class EyeVideoDetail(
             coverWidth = width,
             coverHeight = height,
             subtitle = author.orEmpty(),
+            contentKey = "eye:$id",
         )
     }
 

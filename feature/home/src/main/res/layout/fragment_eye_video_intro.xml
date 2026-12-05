@@ -92,6 +92,12 @@
                         app:drawableStartCompat="@drawable/ic_eye_detail_download" />
 
                     <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/favorite_video"
+                        style="@style/EyeDetailAction"
+                        android:background="?attr/selectableItemBackground"
+                        android:text="收藏" />
+
+                    <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/share_video"
                         style="@style/EyeDetailAction"
                         android:background="?attr/selectableItemBackground"

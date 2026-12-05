@@ -25,4 +25,10 @@ object MMKVConst {
 
     /** 隐私政策同意结果  */
     const val KEY_AGREE_PRIVACY_RESULT = "key_agree_privacy_result"
+
+    /** 本地收藏的新闻快照列表。 */
+    const val KEY_FAVORITE_NEWS_SNAPSHOTS = "key_favorite_news_snapshots"
+
+    /** 本地收藏的开眼视频快照列表。 */
+    const val KEY_FAVORITE_EYE_VIDEO_SNAPSHOTS = "key_favorite_eye_video_snapshots"
 }

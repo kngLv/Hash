@@ -8,6 +8,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.chad.library.adapter4.QuickAdapterHelper
 import com.hash.common.base.fragment.BaseBindingFragment
+import com.hash.common.shared.favorite.FavoriteEyeVideoSnapshot
+import com.hash.common.shared.favorite.FavoriteStore
 import com.hash.common.ui.insets.applyScrollContentInsets
 import com.hash.common.utils.image.ImageLoader
 import com.hash.home.R
@@ -42,6 +44,20 @@ class EyeVideoIntroFragment : BaseBindingFragment<FragmentEyeVideoIntroBinding>(
     }
 
     override fun listener() {
+        binding.favoriteVideo.setOnClickListener {
+            val detail = viewModel.detail.value ?: return@setOnClickListener
+            if (FavoriteStore.getEyeVideos().any { it.videoId == detail.id }) {
+                FavoriteStore.removeEyeVideo(detail.id)
+            } else {
+                FavoriteStore.saveEyeVideo(
+                    FavoriteEyeVideoSnapshot(
+                        videoId = detail.id, title = detail.title, description = detail.description,
+                        coverUrl = detail.coverUrl, playUrl = detail.playUrl, authorName = detail.author,
+                    ),
+                )
+            }
+            renderFavorite(detail.id)
+        }
         binding.shareVideo.setOnClickListener {
             val text = viewModel.detail.value?.shareText?.takeIf(String::isNotEmpty)
                 ?: return@setOnClickListener
@@ -72,6 +88,7 @@ class EyeVideoIntroFragment : BaseBindingFragment<FragmentEyeVideoIntroBinding>(
             binding.videoDescription.text = detail.description
             binding.videoDescription.isVisible = detail.description.isNotBlank()
             binding.shareVideo.isEnabled = detail.shareText.isNotEmpty()
+            renderFavorite(detail.id)
         }
         viewModel.related.observe(viewLifecycleOwner) { state ->
             val items = (state as? EyeVideoDetailViewModel.RelatedState.Content)?.items.orEmpty()
@@ -88,6 +105,12 @@ class EyeVideoIntroFragment : BaseBindingFragment<FragmentEyeVideoIntroBinding>(
             }
             relatedAdapter.submitList(items)
         }
+    }
+
+    private fun renderFavorite(videoId: Long) {
+        binding.favoriteVideo.setText(
+            if (FavoriteStore.getEyeVideos().any { it.videoId == videoId }) "已收藏" else "收藏",
+        )
     }
 
     override fun onDestroyView() {
